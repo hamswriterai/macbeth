@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MACBETH — Act I, played out in 2D</title>
+<style>
+  :root { --u: 1px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07070d; color: #cfd3f0; overflow: hidden;
+               font-family: Georgia, "Times New Roman", serif; }
+  a { color: #9fb0ff; }
+  #app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #row { display: flex; gap: calc(var(--u) * 14); align-items: stretch; }
+  #col { display: flex; flex-direction: column; gap: 6px; }
+  #side { position: relative; width: calc(var(--u) * 290); background: #0a0e2c; border: calc(var(--u) * 3) solid #222a5c;
+          border-radius: calc(var(--u) * 8); }
+  body.nocast #side { display: none; }
+  #sidein { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--u) * 12); scrollbar-width: thin; scrollbar-color: #2b3470 transparent; }
+  #side h3 { margin: 0 0 calc(var(--u) * 10); font: 700 max(10px, calc(var(--u) * 12))/1 ui-monospace, Menlo, Consolas, monospace;
+             letter-spacing: .16em; color: #ffd866; }
+  .pc { display: flex; gap: calc(var(--u) * 10); padding: calc(var(--u) * 7); margin-bottom: calc(var(--u) * 7); border-radius: calc(var(--u) * 7);
+        border: calc(var(--u) * 2) solid transparent; background: #0f1440; cursor: pointer; }
+  .pc img { width: calc(var(--u) * 40); height: calc(var(--u) * 48); flex: none; image-rendering: pixelated; background: #070a22; border-radius: calc(var(--u) * 5); }
+  .pc b { display: block; font-size: max(12px, calc(var(--u) * 16)); color: #e9ecff; line-height: 1.15; }
+  .pc .role { display: block; font-size: max(10px, calc(var(--u) * 13)); font-style: italic; color: #8e9ad8; line-height: 1.25; }
+  .pc p { display: none; margin: calc(var(--u) * 6) 0 0; font-size: max(11px, calc(var(--u) * 14)); line-height: 1.38; color: #cfd5f5; }
+  .pc:not(.spk):not(.open) { padding: calc(var(--u) * 5) calc(var(--u) * 7); margin-bottom: calc(var(--u) * 5); }
+  .pc:not(.spk):not(.open) img { width: calc(var(--u) * 30); height: calc(var(--u) * 36); }
+  .pc.spk { background: #17205f; border-color: #ffd866; }
+  .pc.spk b { color: #ffd866; }
+  .pc.spk p, .pc.open p { display: block; }
+  #side .note { margin-top: calc(var(--u) * 10); font-size: max(10px, calc(var(--u) * 12)); line-height: 1.4; color: #5f69a6; }
+  #hud, #hint { width: calc(var(--u) * 960); display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+                font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #7c84b8; letter-spacing: .04em; white-space: nowrap; }
+  #hud > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  #hud a { color: #ffd866; text-decoration: none; font-weight: 700; }
+  #nav a { color: #7c84b8; text-decoration: none; padding: 0 .35em; font-weight: 400; margin: 0; }
+  #nav a.cur { color: #ffd866; font-weight: 700; }
+  #nav a:hover, #hud a:hover { color: #fff; }
+  #hint { justify-content: center; color: #5a6193; }
+  #mode { font: 700 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; display: inline-flex; padding: 0; border: 1px solid #343e8a;
+          border-radius: 999px; background: #0a0e2c; color: #7c84b8; cursor: pointer; overflow: hidden; }
+  #mode span { padding: 4px 11px; } #mode:hover { border-color: #ffd866; }
+  #mode[data-mode="orig"] span[data-m="orig"], #mode[data-mode="mod"] span[data-m="mod"] { background: #ffd866; color: #0a0e2c; }
+  #tag { position: absolute; top: calc(var(--u) * 8); right: calc(var(--u) * 16); font: 700 calc(var(--u) * 10)/1 ui-monospace, Menlo, Consolas, monospace;
+         letter-spacing: .14em; color: #7ad6c0; }
+  #toast { position: absolute; left: calc(var(--u) * 16); bottom: calc(var(--u) * 14); max-width: calc(var(--u) * 560); padding: calc(var(--u) * 8) calc(var(--u) * 14);
+           background: #0d1352; border: calc(var(--u) * 2) solid #7ad6c0; border-radius: calc(var(--u) * 8); color: #e7ebff; font-size: calc(var(--u) * 15);
+           line-height: 1.4; white-space: pre-line; opacity: 0; transition: opacity .35s; pointer-events: none; z-index: 5; }
+  #padhint { color: #7ad6c0; }
+  #bar { width: calc(var(--u) * 960); height: 3px; background: #14183a; }
+  #bar i { display: block; height: 100%; width: 0; background: #ffd866; transition: width .2s; }
+  #game { position: relative; width: calc(var(--u) * 960); height: calc(var(--u) * 540); background: #000;
+          box-shadow: 0 0 0 3px #222a5c, 0 12px 48px #000; cursor: pointer; user-select: none; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+  #bubble { position: absolute; display: none; width: max-content;
+            min-width: calc(var(--u) * 230); max-width: calc(var(--u) * 640);
+            padding: calc(var(--u) * 10) calc(var(--u) * 20) calc(var(--u) * 12);
+            background: #121b78; color: #fff; border: calc(var(--u) * 3) solid #f4f4ff; border-radius: calc(var(--u) * 12);
+            box-shadow: 0 0 0 calc(var(--u) * 2) #0a0f4a, 0 calc(var(--u) * 8) calc(var(--u) * 20) rgba(0,0,0,.55);
+            font-size: calc(var(--u) * 19); line-height: 1.38; }
+  #bubble, #dir, #sidein { user-select: text; -webkit-user-select: text; }   /* so words can be copied for a dictionary lookup */
+  #bubble { cursor: text; }
+  #who { font: 700 calc(var(--u) * 12)/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .14em;
+         text-transform: uppercase; color: #ffd866; margin-bottom: calc(var(--u) * 7); }
+  #who small { font-weight: 400; letter-spacing: .03em; text-transform: none; color: #9fb0ff; margin-left: .6em; }
+  #hid { visibility: hidden; }
+  i.note { color: #9fd0ff; }
+  #more { position: absolute; right: calc(var(--u) * 14); bottom: calc(var(--u) * 5); color: #ffd866;
+          font-size: calc(var(--u) * 13); opacity: 0; }
+  #more.on { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  #tail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+
+  #dir { position: absolute; left: 50%; bottom: calc(var(--u) * 24); transform: translateX(-50%); display: none;
+         max-width: calc(var(--u) * 760); padding: calc(var(--u) * 10) calc(var(--u) * 24);
+         background: #0d1352; border: calc(var(--u) * 3) solid #cfd6ff; border-radius: calc(var(--u) * 10);
+         box-shadow: 0 0 0 calc(var(--u) * 2) #060a30; font-style: italic; color: #e7ebff; text-align: center;
+         font-size: calc(var(--u) * 19); }
+  #dir::after { content: " ▼"; font-style: normal; color: #ffd866; font-size: .7em; animation: blink 1s steps(2, start) infinite; }
+
+  #card { position: absolute; inset: 0; background: #05060f; display: flex; align-items: center; justify-content: center;
+          text-align: center; opacity: 1; transition: opacity .45s; pointer-events: none; padding: 0 calc(var(--u) * 60); }
+  #card.off { opacity: 0; }
+  #card a { pointer-events: auto; }
+  #card h1 { margin: 0; font-size: calc(var(--u) * 54); letter-spacing: .22em; color: #f1e6c6; font-weight: 400; }
+  #card h2 { margin: calc(var(--u) * 6) 0 0; font-size: calc(var(--u) * 28); font-weight: 400; color: #ffd866; letter-spacing: .08em; }
+  #card p  { margin: calc(var(--u) * 14) auto 0; font-size: calc(var(--u) * 19); color: #9fa8dc; max-width: calc(var(--u) * 660); line-height: 1.5; }
+  #card .go { margin-top: calc(var(--u) * 32); font: calc(var(--u) * 14)/1 ui-monospace, Menlo, monospace; color: #ffd866;
+              letter-spacing: .2em; animation: blink 1.1s steps(2, start) infinite; }
+  #card .small { font-size: calc(var(--u) * 14); color: #6a72a8; }
+  #card .btn { display: inline-block; margin-top: calc(var(--u) * 22); padding: calc(var(--u) * 10) calc(var(--u) * 22); border: calc(var(--u) * 2) solid #ffd866;
+               border-radius: calc(var(--u) * 8); color: #ffd866; text-decoration: none; font-size: calc(var(--u) * 20); background: #0d1352; }
+  #card .btn:hover { background: #17205f; }
+</style>
+</head>
+<body>
+<div id="app"><div id="row"><div id="col">
+  <div id="hud"><span><a id="home" href="macbeth-index.html">MACBETH</a><span id="where"></span></span><span id="nav"></span><button id="mode" type="button" data-mode="orig" title="Switch the dialogue between Shakespeare's words and a modern translation (T)"><span data-m="orig">Original</span><span data-m="mod">Modern</span></button><span id="count"></span></div>
+  <div id="bar"><i id="barfill"></i></div>
+  <div id="game">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="bubble"><span id="tag"></span><div id="who"></div><div id="txt"><span id="vis"></span><span id="hid"></span></div><div id="more">▼</div></div>
+    <svg id="tail" viewBox="0 0 960 540"><polygon id="tp" fill="#121b78"/><line id="tl1" stroke="#f4f4ff" stroke-width="3" stroke-linecap="round"/><line id="tl2" stroke="#f4f4ff" stroke-width="3" stroke-linecap="round"/></svg>
+    <div id="dir"></div>
+    <div id="card"><div id="cardbox"></div></div>
+    <div id="toast"></div>
+  </div>
+  <div id="hint">SPACE · click · → next &nbsp;|&nbsp; ← back &nbsp;|&nbsp; 1–7 scene &nbsp;|&nbsp; T original / modern &nbsp;|&nbsp; C cast panel &nbsp;|&nbsp; F fullscreen<span id="padhint"></span></div>
+  </div>
+  <aside id="side"><div id="sidein"></div></aside>
+</div></div>
+<noscript>This page needs JavaScript.</noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ================================================================ data */
+const DATA = {"act":1,"scenes":[{"id":"scene-1-1","location":"An open Place.","events":[{"t":"dir","text":"Thunder and Lightning. Enter three Witches."},{"t":"say","who":"FIRST WITCH","post":[],"pages":["When shall we three meet again?\nIn thunder, lightning, or in rain?"],"modern_pages":["When will the three of us meet again—in thunder, lightning, or rain?"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["When the hurlyburly’s done,\nWhen the battle’s lost and won."],"modern_pages":["When the uproar is over, when the battle has been both lost and won."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["That will be ere the set of sun."],"modern_pages":["That will be before sunset."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Where the place?"],"modern_pages":["Where shall we meet?"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Upon the heath."],"modern_pages":["On the heath."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["There to meet with Macbeth."],"modern_pages":["There, to meet Macbeth."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["I come, Graymalkin!"],"modern_pages":["I'm coming, Graymalkin!"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Paddock calls."],"modern_pages":["Paddock is calling."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["Anon."],"modern_pages":["Coming at once."]},{"t":"say","who":"ALL","post":[],"pages":["Fair is foul, and foul is fair:\nHover through the fog and filthy air."],"modern_pages":["Good is bad and bad is good to us; let's fly through the fog and dirty air."]},{"t":"dir","text":"Exeunt."}]},{"id":"scene-1-2","location":"A Camp near Forres.","events":[{"t":"dir","text":"Alarum within. Enter King Duncan, Malcolm, Donalbain, Lennox, with Attendants, meeting a bleeding Captain."},{"t":"say","who":"DUNCAN","post":[],"pages":["What bloody man is that? He can report,\nAs seemeth by his plight, of the revolt\nThe newest state."],"modern_pages":["Who is that bloody man? Judging by his condition, he can tell us the latest news of the rebellion."]},{"t":"say","who":"MALCOLM","post":[],"pages":["This is the sergeant\nWho, like a good and hardy soldier, fought\n’Gainst my captivity.—Hail, brave friend!","Say to the King the knowledge of the broil\nAs thou didst leave it."],"modern_pages":["This is the sergeant who fought bravely and hard to keep me from being captured. Greetings, brave friend! Tell the King what you know of the battle as it stood when you left it."]},{"t":"say","who":"SOLDIER","post":[],"pages":["Doubtful it stood;\nAs two spent swimmers that do cling together\nAnd choke their art. The merciless Macdonwald\n(Worthy to be a rebel, for to that","The multiplying villainies of nature\nDo swarm upon him) from the Western Isles\nOf kerns and gallowglasses is supplied;\nAnd Fortune, on his damned quarrel smiling,","Show’d like a rebel’s whore. But all’s too weak;\nFor brave Macbeth (well he deserves that name),\nDisdaining Fortune, with his brandish’d steel,\nWhich smok’d with bloody execution,","Like Valour’s minion, carv’d out his passage,\nTill he fac’d the slave;\nWhich ne’er shook hands, nor bade farewell to him,","Till he unseam’d him from the nave to the chops,\nAnd fix’d his head upon our battlements."],"modern_pages":["The outcome was uncertain, like two exhausted swimmers clinging to each other and stopping each other from swimming.","The merciless Macdonwald—a man fit to be a rebel, since nature's ever-multiplying wicked traits swarm all over him—was reinforced from the Western Isles with light infantry and heavy-armed mercenaries.","Fortune smiled on his damned cause, behaving like a rebel's whore.","But all that was still too weak, because brave Macbeth—he well deserves that name—scorned Fortune and, with his flashing sword smoking from bloody slaughter, cut his way through like Valour's favourite servant until he faced the villain.","He never shook hands with him or said goodbye until he had split him open from navel to jaw and stuck his head on our battlements."]},{"t":"say","who":"DUNCAN","post":[],"pages":["O valiant cousin! worthy gentleman!"],"modern_pages":["O brave cousin, worthy gentleman!"]},{"t":"say","who":"SOLDIER","post":[],"pages":["As whence the sun ’gins his reflection\nShipwracking storms and direful thunders break,\nSo from that spring, whence comfort seem’d to come\nDiscomfort swells. Mark, King of Scotland, mark:","No sooner justice had, with valour arm’d,\nCompell’d these skipping kerns to trust their heels,\nBut the Norweyan lord, surveying vantage,","With furbish’d arms and new supplies of men,\nBegan a fresh assault."],"modern_pages":["Just as shipwrecking storms and terrible thunder burst from the direction where the sun rises, trouble grows out of the very source from which comfort seemed to come. Listen, King of Scotland, listen:","no sooner had justice, armed with courage, forced those nimble light infantry to run for their lives than the Norwegian lord, seeing his advantage, began a fresh attack with polished weapons and new reinforcements."]},{"t":"say","who":"DUNCAN","post":[],"pages":["Dismay’d not this\nOur captains, Macbeth and Banquo?"],"modern_pages":["Didn't this frighten our captains, Macbeth and Banquo?"]},{"t":"say","who":"SOLDIER","post":[],"pages":["Yes;\nAs sparrows eagles, or the hare the lion.\nIf I say sooth, I must report they were\nAs cannons overcharg’d with double cracks;","So they\nDoubly redoubled strokes upon the foe:\nExcept they meant to bathe in reeking wounds,\nOr memorize another Golgotha,","I cannot tell—\nBut I am faint, my gashes cry for help."],"modern_pages":["Yes—as much as sparrows frighten eagles, or a hare frightens a lion. To tell the truth, they were like cannons loaded with double charges: they redoubled their blows on the enemy.","Unless they meant to bathe in steaming wounds or create another Golgotha, I cannot say—but I am faint; my wounds are crying out for help."]},{"t":"say","who":"DUNCAN","post":[],"pages":["So well thy words become thee as thy wounds:\nThey smack of honour both.—Go, get him surgeons."],"modern_pages":["Your words suit you as well as your wounds do; both speak of honour. Go, get him surgeons."]},{"t":"dir","text":"Exit Captain, attended."},{"t":"dir","text":"Enter Ross and Angus."},{"t":"say","who":"DUNCAN","post":[],"pages":["Who comes here?"],"modern_pages":["Who is coming here?"]},{"t":"say","who":"MALCOLM","post":[],"pages":["The worthy Thane of Ross."],"modern_pages":["The worthy Thane of Ross."]},{"t":"say","who":"LENNOX","post":[],"pages":["What a haste looks through his eyes! So should he look\nThat seems to speak things strange."],"modern_pages":["How hurried he looks! A man who seems about to tell strange news should look like that."]},{"t":"say","who":"ROSS","post":[],"pages":["God save the King!"],"modern_pages":["God save the King!"]},{"t":"say","who":"DUNCAN","post":[],"pages":["Whence cam’st thou, worthy thane?"],"modern_pages":["Where have you come from, worthy thane?"]},{"t":"say","who":"ROSS","post":[],"pages":["From Fife, great King,\nWhere the Norweyan banners flout the sky\nAnd fan our people cold.\nNorway himself, with terrible numbers,","Assisted by that most disloyal traitor,\nThe Thane of Cawdor, began a dismal conflict;\nTill that Bellona’s bridegroom, lapp’d in proof,\nConfronted him with self-comparisons,","Point against point, rebellious arm ’gainst arm,\nCurbing his lavish spirit: and, to conclude,\nThe victory fell on us."],"modern_pages":["From Fife, great King, where the Norwegian banners mock the sky and chill our people by flapping over them.","The King of Norway himself, with a terrifyingly large force, helped by that utterly disloyal traitor the Thane of Cawdor, began a grim battle—until Macbeth, Bellona's bridegroom, wrapped in armour, confronted","him on equal terms, point against point and rebellious arm against arm, restraining his reckless spirit. In short, the victory was ours."]},{"t":"say","who":"DUNCAN","post":[],"pages":["Great happiness!"],"modern_pages":["What great good fortune!"]},{"t":"say","who":"ROSS","post":[],"pages":["That now\nSweno, the Norways’ king, craves composition;\nNor would we deign him burial of his men","Till he disbursed at Saint Colme’s Inch\nTen thousand dollars to our general use."],"modern_pages":["Now Sweno, the King of Norway, is asking for a peace settlement, and we would not even allow him to bury his men until he paid ten thousand dollars at Saint Colme's Inch for our general use."]},{"t":"say","who":"DUNCAN","post":[],"pages":["No more that Thane of Cawdor shall deceive\nOur bosom interest. Go pronounce his present death,\nAnd with his former title greet Macbeth."],"modern_pages":["That Thane of Cawdor will never again betray my deepest trust. Go and announce his immediate execution, and greet Macbeth with his former title."]},{"t":"say","who":"ROSS","post":[],"pages":["I’ll see it done."],"modern_pages":["I will see it done."]},{"t":"say","who":"DUNCAN","post":[],"pages":["What he hath lost, noble Macbeth hath won."],"modern_pages":["What he has lost, noble Macbeth has won."]},{"t":"dir","text":"Exeunt."}]},{"id":"scene-1-3","location":"A heath.","events":[{"t":"dir","text":"Thunder. Enter the three Witches."},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Where hast thou been, sister?"],"modern_pages":["Where have you been, sister?"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Killing swine."],"modern_pages":["Killing pigs."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["Sister, where thou?"],"modern_pages":["Sister, where have you been?"]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["A sailor’s wife had chestnuts in her lap,\nAnd mounch’d, and mounch’d, and mounch’d. “Give me,” quoth I.\n“Aroint thee, witch!” the rump-fed ronyon cries.","Her husband’s to Aleppo gone, master o’ th’ Tiger:\nBut in a sieve I’ll thither sail,\nAnd, like a rat without a tail,\nI’ll do, I’ll do, and I’ll do."],"modern_pages":["A sailor's wife had chestnuts in her lap and munched and munched and munched. “Give me some,” I said. “Get away from me, witch!” cried the fat-arsed hag.","Her husband has gone to Aleppo as captain of the Tiger, but I will sail there in a sieve, and like a rat without a tail I will do it, I will do it, and I will do it."]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["I’ll give thee a wind."],"modern_pages":["I will give you a wind."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Th’art kind."],"modern_pages":["You are kind."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["And I another."],"modern_pages":["And I will give you another."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["I myself have all the other,\nAnd the very ports they blow,\nAll the quarters that they know\nI’ the shipman’s card.","I will drain him dry as hay:\nSleep shall neither night nor day\nHang upon his pent-house lid;\nHe shall live a man forbid.","Weary sev’n-nights nine times nine,\nShall he dwindle, peak, and pine:\nThough his bark cannot be lost,","Yet it shall be tempest-tost.\nLook what I have."],"modern_pages":["I have all the other winds myself, and I know the very harbours they blow into and every point of the compass on the sailor's chart. I will drain him dry as hay.","Sleep will not settle on his eyelids by night or by day; he will live like a cursed man. For nine times nine weary weeks he will waste away, grow thin and suffer.","Though his ship cannot be sunk, it will be tossed by storms. Look what I have."]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Show me, show me."],"modern_pages":["Show me, show me."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Here I have a pilot’s thumb,\nWrack’d as homeward he did come."],"modern_pages":["Here I have a ship's pilot's thumb, wrecked as he was coming home."]},{"t":"dir","text":"Drum within."},{"t":"say","who":"THIRD WITCH","post":[],"pages":["A drum, a drum!\nMacbeth doth come."],"modern_pages":["A drum, a drum! Macbeth is coming."]},{"t":"say","who":"ALL","post":[],"pages":["The Weird Sisters, hand in hand,\nPosters of the sea and land,\nThus do go about, about:\nThrice to thine, and thrice to mine,","And thrice again, to make up nine.\nPeace!—the charm’s wound up."],"modern_pages":["We Weird Sisters, hand in hand, travellers over sea and land, go round and round like this: three times for you, three times for me, and three times again to make nine. Quiet! The spell is complete."]},{"t":"dir","text":"Enter Macbeth and Banquo."},{"t":"say","who":"MACBETH","post":[],"pages":["So foul and fair a day I have not seen."],"modern_pages":["I have never seen a day so foul and yet so fair."]},{"t":"say","who":"BANQUO","post":[],"pages":["How far is’t call’d to Forres?—What are these,\nSo wither’d, and so wild in their attire,\nThat look not like the inhabitants o’ th’ earth,\nAnd yet are on’t?—Live you? or are you aught","That man may question? You seem to understand me,\nBy each at once her choppy finger laying\nUpon her skinny lips. You should be women,","And yet your beards forbid me to interpret\nThat you are so."],"modern_pages":["How far is it said to be to Forres? What are these creatures, so shrivelled and so wildly dressed, who do not look like inhabitants of the earth even though they are on it?","Are you alive, or are you something a man may question? You seem to understand me, each of you laying a cracked finger on her skinny lips at once.","You look as if you should be women, and yet your beards stop me from believing that you are."]},{"t":"say","who":"MACBETH","post":[],"pages":["Speak, if you can;—what are you?"],"modern_pages":["Speak, if you can—what are you?"]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["All hail, Macbeth! hail to thee, Thane of Glamis!"],"modern_pages":["All hail, Macbeth! Hail to you, Thane of Glamis!"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["All hail, Macbeth! hail to thee, Thane of Cawdor!"],"modern_pages":["All hail, Macbeth! Hail to you, Thane of Cawdor!"]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["All hail, Macbeth! that shalt be king hereafter!"],"modern_pages":["All hail, Macbeth, who will be king in the future!"]},{"t":"say","who":"BANQUO","post":[],"pages":["Good sir, why do you start and seem to fear\nThings that do sound so fair?—I’ th’ name of truth,\nAre ye fantastical, or that indeed\nWhich outwardly ye show? My noble partner","You greet with present grace and great prediction\nOf noble having and of royal hope,\nThat he seems rapt withal. To me you speak not.\nIf you can look into the seeds of time,","And say which grain will grow, and which will not,\nSpeak then to me, who neither beg nor fear\nYour favours nor your hate."],"modern_pages":["Good sir, why do you start back and seem afraid of things that sound so good? In the name of truth, are you imaginary, or are you really what you appear to be?","You greet my noble partner with honours he already has, a great prophecy of noble possessions, and hope of becoming king, and he seems spellbound by it. You say nothing to me.","If you can look into the seeds of time and say which grain will grow and which will not, then speak to me, who neither beg for nor fear your favour or your hatred."]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Hail!"],"modern_pages":["Hail!"]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Hail!"],"modern_pages":["Hail!"]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["Hail!"],"modern_pages":["Hail!"]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Lesser than Macbeth, and greater."],"modern_pages":["Lesser than Macbeth, and greater."]},{"t":"say","who":"SECOND WITCH","post":[],"pages":["Not so happy, yet much happier."],"modern_pages":["Not as fortunate, yet far more fortunate."]},{"t":"say","who":"THIRD WITCH","post":[],"pages":["Thou shalt get kings, though thou be none:\nSo all hail, Macbeth and Banquo!"],"modern_pages":["You will father kings, though you will not be one yourself. So all hail, Macbeth and Banquo!"]},{"t":"say","who":"FIRST WITCH","post":[],"pages":["Banquo and Macbeth, all hail!"],"modern_pages":["Banquo and Macbeth, all hail!"]},{"t":"say","who":"MACBETH","post":[],"pages":["Stay, you imperfect speakers, tell me more.\nBy Sinel’s death I know I am Thane of Glamis;\nBut how of Cawdor? The Thane of Cawdor lives,\nA prosperous gentleman; and to be king","Stands not within the prospect of belief,\nNo more than to be Cawdor. Say from whence\nYou owe this strange intelligence? or why","Upon this blasted heath you stop our way\nWith such prophetic greeting?—Speak, I charge you."],"modern_pages":["Stay, you incomplete speakers, and tell me more. I know I am Thane of Glamis because Sinel died, but how can I be Thane of Cawdor?","The Thane of Cawdor is alive, a prosperous gentleman, and becoming king is no more believable than becoming Cawdor.","Tell me where you got this strange knowledge, and why you stop us on this desolate heath with such a prophetic greeting. Speak, I command you."]},{"t":"dir","text":"Witches vanish."},{"t":"say","who":"BANQUO","post":[],"pages":["The earth hath bubbles, as the water has,\nAnd these are of them. Whither are they vanish’d?"],"modern_pages":["The earth has bubbles, just as water does, and these creatures were among them. Where have they vanished to?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Into the air; and what seem’d corporal,\nMelted as breath into the wind.\nWould they had stay’d!"],"modern_pages":["Into the air; what seemed to have solid bodies melted like breath into the wind. I wish they had stayed!"]},{"t":"say","who":"BANQUO","post":[],"pages":["Were such things here as we do speak about?\nOr have we eaten on the insane root\nThat takes the reason prisoner?"],"modern_pages":["Were such things really here, as we are talking about, or have we eaten the root that drives men mad and imprisons reason?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Your children shall be kings."],"modern_pages":["Your children will be kings."]},{"t":"say","who":"BANQUO","post":[],"pages":["You shall be king."],"modern_pages":["You will be king."]},{"t":"say","who":"MACBETH","post":[],"pages":["And Thane of Cawdor too; went it not so?"],"modern_pages":["And Thane of Cawdor too—wasn't that how it went?"]},{"t":"say","who":"BANQUO","post":[],"pages":["To the selfsame tune and words. Who’s here?"],"modern_pages":["Exactly the same tune and words. Who is here?"]},{"t":"dir","text":"Enter Ross and Angus."},{"t":"say","who":"ROSS","post":[],"pages":["The King hath happily receiv’d, Macbeth,\nThe news of thy success, and when he reads\nThy personal venture in the rebels’ fight,\nHis wonders and his praises do contend","Which should be thine or his: silenc’d with that,\nIn viewing o’er the rest o’ th’ selfsame day,\nHe finds thee in the stout Norweyan ranks,\nNothing afeard of what thyself didst make,","Strange images of death. As thick as tale\nCame post with post; and everyone did bear\nThy praises in his kingdom’s great defence,\nAnd pour’d them down before him."],"modern_pages":["The King was delighted to receive the news of your success, Macbeth, and when he hears of your personal daring in the battle against the rebels, his amazement and his praise compete over which should belong to you and which to him.","Silenced by that, as he looks over the rest of that same day, he finds you among the sturdy Norwegian ranks, unafraid of the strange images of death you yourself created.","Messengers came as thick and fast as stories, and every one of them carried your praises for the great defence of his kingdom and poured them out before him."]},{"t":"say","who":"ANGUS","post":[],"pages":["We are sent\nTo give thee from our royal master thanks;\nOnly to herald thee into his sight,\nNot pay thee."],"modern_pages":["We have been sent to thank you on behalf of our royal master. We are only to escort you into his presence, not to reward you."]},{"t":"say","who":"ROSS","post":[],"pages":["And, for an earnest of a greater honour,\nHe bade me, from him, call thee Thane of Cawdor:\nIn which addition, hail, most worthy thane,\nFor it is thine."],"modern_pages":["And as a down payment on a greater honour, he told me to call you Thane of Cawdor in his name. Hail, most worthy thane, in that new title, for it is yours."]},{"t":"say","who":"BANQUO","post":[],"pages":["What, can the devil speak true?"],"modern_pages":["What—can the devil tell the truth?"]},{"t":"say","who":"MACBETH","post":[],"pages":["The Thane of Cawdor lives: why do you dress me\nIn borrow’d robes?"],"modern_pages":["The Thane of Cawdor is alive. Why do you dress me in borrowed clothes?"]},{"t":"say","who":"ANGUS","post":[],"pages":["Who was the Thane lives yet,\nBut under heavy judgement bears that life\nWhich he deserves to lose. Whether he was combin’d\nWith those of Norway, or did line the rebel","With hidden help and vantage, or that with both\nHe labour’d in his country’s wrack, I know not;\nBut treasons capital, confess’d and prov’d,\nHave overthrown him."],"modern_pages":["The man who was Thane is still alive, but he holds onto that life under a heavy sentence, and he deserves to lose it.","Whether he allied himself with Norway, secretly helped the rebels with supplies and advantage, or worked with both to ruin his country, I do not know; but capital treason, confessed and proved, has brought him down."]},{"t":"say","who":"MACBETH","post":[],"pages":["⟦Aside.⟧ Glamis, and Thane of Cawdor:\nThe greatest is behind. ⟦To Ross and Angus.⟧ Thanks for your pains.","⟦To Banquo.⟧ Do you not hope your children shall be kings,\nWhen those that gave the Thane of Cawdor to me\nPromis’d no less to them?"],"modern_pages":["⟦Aside⟧ Glamis, and Thane of Cawdor—the greatest title is still to come. ⟦To Ross and Angus⟧ Thank you for your trouble.","⟦To Banquo⟧ Don't you hope your children will be kings, when those who gave me the Thane of Cawdor's title promised no less to them?"]},{"t":"say","who":"BANQUO","post":[],"pages":["That, trusted home,\nMight yet enkindle you unto the crown,\nBesides the Thane of Cawdor. But ’tis strange:\nAnd oftentimes to win us to our harm,","The instruments of darkness tell us truths;\nWin us with honest trifles, to betray’s\nIn deepest consequence.—\nCousins, a word, I pray you."],"modern_pages":["If you trust that fully, it might fire your ambition for the crown as well as for the Thane of Cawdor's title. But it is strange:","often, to win us over to our ruin, the agents of darkness tell us truths, winning us with small honest things in order to betray us in matters of the deepest importance. Cousins, a word with you, please."]},{"t":"say","who":"MACBETH","post":[],"pages":["⟦Aside.⟧ Two truths are told,\nAs happy prologues to the swelling act\nOf the imperial theme.—I thank you, gentlemen.—\n⟦Aside.⟧ This supernatural soliciting","Cannot be ill; cannot be good. If ill,\nWhy hath it given me earnest of success,\nCommencing in a truth? I am Thane of Cawdor:\nIf good, why do I yield to that suggestion","Whose horrid image doth unfix my hair,\nAnd make my seated heart knock at my ribs,\nAgainst the use of nature? Present fears\nAre less than horrible imaginings.","My thought, whose murder yet is but fantastical,\nShakes so my single state of man\nThat function is smother’d in surmise,\nAnd nothing is but what is not."],"modern_pages":["⟦Aside⟧ Two truths have been told, like happy prologues to the grand drama of becoming emperor. I thank you, gentlemen. ⟦Aside⟧ This supernatural temptation cannot be evil, and it cannot be good.","If it is evil, why has it given me a down payment on success, beginning with a truth? I am Thane of Cawdor.","If it is good, why do I give in to a suggestion whose horrifying image makes my hair stand on end and my steady heart hammer against my ribs, contrary to nature?","Real fears are less terrible than horrifying imaginings.","My thought of a murder that is still only imaginary shakes my whole being so much that my ability to act is smothered by speculation, and nothing is real except what does not exist."]},{"t":"say","who":"BANQUO","post":[],"pages":["Look, how our partner’s rapt."],"modern_pages":["Look how spellbound our partner is."]},{"t":"say","who":"MACBETH","post":[],"pages":["⟦Aside.⟧ If chance will have me king, why, chance may crown me\nWithout my stir."],"modern_pages":["⟦Aside⟧ If chance wants me to be king, then chance may crown me without my doing anything."]},{"t":"say","who":"BANQUO","post":[],"pages":["New honours come upon him,\nLike our strange garments, cleave not to their mould\nBut with the aid of use."],"modern_pages":["New honours sit on him like new clothes: they do not fit their shape properly until use has worn them in."]},{"t":"say","who":"MACBETH","post":[],"pages":["⟦Aside.⟧ Come what come may,\nTime and the hour runs through the roughest day."],"modern_pages":["⟦Aside⟧ Come what may, time and the hour pass even through the roughest day."]},{"t":"say","who":"BANQUO","post":[],"pages":["Worthy Macbeth, we stay upon your leisure."],"modern_pages":["Worthy Macbeth, we are waiting for you whenever you are ready."]},{"t":"say","who":"MACBETH","post":[],"pages":["Give me your favour. My dull brain was wrought\nWith things forgotten. Kind gentlemen, your pains\nAre register’d where every day I turn\nThe leaf to read them.—Let us toward the King.—","Think upon what hath chanc’d; and at more time,\nThe interim having weigh’d it, let us speak\nOur free hearts each to other."],"modern_pages":["Forgive me. My slow brain was busy with things I had forgotten. Kind gentlemen, your efforts are recorded in a book whose leaf I turn every day to read them. Let us go to the King.","Think about what has happened, and when we have had time to weigh it in between, let us speak to each other with completely open hearts."]},{"t":"say","who":"BANQUO","post":[],"pages":["Very gladly."],"modern_pages":["Very gladly."]},{"t":"say","who":"MACBETH","post":[],"pages":["Till then, enough.—Come, friends."],"modern_pages":["Until then, enough. Come, friends."]},{"t":"dir","text":"Exeunt."}]},{"id":"scene-1-4","location":"Forres. A Room in the Palace.","events":[{"t":"dir","text":"Flourish. Enter Duncan, Malcolm, Donalbain, Lennox and Attendants."},{"t":"say","who":"DUNCAN","post":[],"pages":["Is execution done on Cawdor? Are not\nThose in commission yet return’d?"],"modern_pages":["Has Cawdor been executed? Haven't those appointed to do it returned yet?"]},{"t":"say","who":"MALCOLM","post":[],"pages":["My liege,\nThey are not yet come back. But I have spoke\nWith one that saw him die, who did report,\nThat very frankly he confess’d his treasons,","Implor’d your Highness’ pardon, and set forth\nA deep repentance. Nothing in his life\nBecame him like the leaving it; he died\nAs one that had been studied in his death,","To throw away the dearest thing he ow’d\nAs ’twere a careless trifle."],"modern_pages":["My lord, they have not come back yet. But I spoke with someone who saw him die, who reported that he openly confessed his treasons, begged your Highness's pardon, and showed deep repentance.","Nothing in his life suited him as well as leaving it; he died like a man who had rehearsed his death, throwing away the most precious thing he owned as if it were a worthless trifle."]},{"t":"say","who":"DUNCAN","post":[],"pages":["There’s no art\nTo find the mind’s construction in the face:\nHe was a gentleman on whom I built\nAn absolute trust."],"modern_pages":["There is no way to read a person's mind from his face. He was a gentleman in whom I placed absolute trust."]},{"t":"dir","text":"Enter Macbeth, Banquo, Ross and Angus."},{"t":"say","who":"DUNCAN","post":[],"pages":["O worthiest cousin!\nThe sin of my ingratitude even now\nWas heavy on me. Thou art so far before,\nThat swiftest wing of recompense is slow","To overtake thee. Would thou hadst less deserv’d;\nThat the proportion both of thanks and payment\nMight have been mine! only I have left to say,\nMore is thy due than more than all can pay."],"modern_pages":["O most worthy cousin! The guilt of my ingratitude weighed heavily on me just now. You are so far ahead of me that even the swiftest wing of reward is too slow to catch up with you.","I wish you had deserved less, so that the balance of thanks and payment could have been mine. All I can say is that you are owed more than everything can repay."]},{"t":"say","who":"MACBETH","post":[],"pages":["The service and the loyalty I owe,\nIn doing it, pays itself. Your Highness’ part\nIs to receive our duties: and our duties\nAre to your throne and state, children and servants;","Which do but what they should, by doing everything\nSafe toward your love and honour."],"modern_pages":["The service and loyalty I owe you pay for themselves in the doing.","Your Highness's part is to receive our duties, and our duties are like children and servants to your throne and state, doing only what they should by doing everything to keep your love and honour safe."]},{"t":"say","who":"DUNCAN","post":[],"pages":["Welcome hither:\nI have begun to plant thee, and will labour\nTo make thee full of growing.—Noble Banquo,\nThat hast no less deserv’d, nor must be known","No less to have done so, let me infold thee\nAnd hold thee to my heart."],"modern_pages":["Welcome here. I have begun to plant you and will work to make you grow fully. Noble Banquo, who deserve no less and must be known to have done no less, let me embrace you and hold you to my heart."]},{"t":"say","who":"BANQUO","post":[],"pages":["There if I grow,\nThe harvest is your own."],"modern_pages":["If I grow there, the harvest will be yours."]},{"t":"say","who":"DUNCAN","post":[],"pages":["My plenteous joys,\nWanton in fulness, seek to hide themselves\nIn drops of sorrow.—Sons, kinsmen, thanes,\nAnd you whose places are the nearest, know,","We will establish our estate upon\nOur eldest, Malcolm; whom we name hereafter\nThe Prince of Cumberland: which honour must\nNot unaccompanied invest him only,","But signs of nobleness, like stars, shall shine\nOn all deservers.—From hence to Inverness,\nAnd bind us further to you."],"modern_pages":["My abundant joys, overflowing, want to hide themselves in tears of sorrow.","Sons, relatives, thanes, and you who hold the highest places, know that we will settle our kingdom on our eldest son, Malcolm, whom we now name Prince of Cumberland. This honour will not be his alone;","signs of nobility, like stars, will shine on everyone who deserves them. From here we go to Inverness, to bind ourselves still closer to you."]},{"t":"say","who":"MACBETH","post":[],"pages":["The rest is labour, which is not us’d for you:\nI’ll be myself the harbinger, and make joyful\nThe hearing of my wife with your approach;\nSo, humbly take my leave."],"modern_pages":["Rest is labour if it is not used in your service. I will go ahead myself as your herald and make my wife joyful with the news of your coming. So I humbly take my leave."]},{"t":"say","who":"DUNCAN","post":[],"pages":["My worthy Cawdor!"],"modern_pages":["My worthy Cawdor!"]},{"t":"say","who":"MACBETH","post":[],"pages":["⟦Aside.⟧ The Prince of Cumberland!—That is a step\nOn which I must fall down, or else o’erleap,\nFor in my way it lies. Stars, hide your fires!\nLet not light see my black and deep desires.","The eye wink at the hand, yet let that be,\nWhich the eye fears, when it is done, to see."],"modern_pages":["⟦Aside⟧ The Prince of Cumberland! That is a step on which I must either fall down or leap over, because it lies in my way. Stars, hide your light! Do not let light see my black and deep desires.","Let the eye look away from what the hand does, yet let the deed be done that the eye is afraid to see once it is finished."]},{"t":"dir","text":"Exit."},{"t":"say","who":"DUNCAN","post":[],"pages":["True, worthy Banquo! He is full so valiant;\nAnd in his commendations I am fed.\nIt is a banquet to me. Let’s after him,","Whose care is gone before to bid us welcome:\nIt is a peerless kinsman."],"modern_pages":["True, worthy Banquo. He is very brave, and I feed on praising him; it is a feast to me. Let us follow him, since his care has gone ahead to welcome us. He is a kinsman without equal."]},{"t":"dir","text":"Flourish. Exeunt."}]},{"id":"scene-1-5","location":"Inverness. A Room in Macbeth’s Castle.","events":[{"t":"dir","text":"Enter Lady Macbeth, reading a letter."},{"t":"say","who":"LADY MACBETH","post":[],"pages":["“They met me in the day of success; and I have learned by the\nperfect’st report they have more in them than mortal knowledge. When I","burned in desire to question them further, they made themselves air,\ninto which they vanished. Whiles I stood rapt in the wonder of it, came","missives from the King, who all-hailed me, ‘Thane of Cawdor’; by which\ntitle, before, these Weird Sisters saluted me, and referred me to the","coming on of time, with ‘Hail, king that shalt be!’ This have I thought\ngood to deliver thee (my dearest partner of greatness) that thou","might’st not lose the dues of rejoicing, by being ignorant of what\ngreatness is promis’d thee. Lay it to thy heart, and farewell.”"],"modern_pages":["⟦Reading the letter⟧ “They met me on the day of victory, and I have learned from the most reliable report that they have more than mortal knowledge in them.","When I was burning with the desire to question them further, they turned into air and vanished into it.","While I stood spellbound in wonder at it, messengers came from the King, who greeted me as ‘Thane of Cawdor’—the title with which these Weird Sisters had greeted me before, and they pointed me toward the","future with ‘Hail, king that shall be!’ I thought it good to tell you this, my dearest partner in greatness, so that you would not lose your share of rejoicing by not knowing what greatness is promised to you.","Keep it close to your heart, and farewell.”"]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Glamis thou art, and Cawdor; and shalt be\nWhat thou art promis’d. Yet do I fear thy nature;\nIt is too full o’ th’ milk of human kindness\nTo catch the nearest way. Thou wouldst be great;","Art not without ambition, but without\nThe illness should attend it. What thou wouldst highly,\nThat wouldst thou holily; wouldst not play false,","And yet wouldst wrongly win. Thou’dst have, great Glamis,\nThat which cries, “Thus thou must do,” if thou have it;","And that which rather thou dost fear to do,\nThan wishest should be undone. Hie thee hither,\nThat I may pour my spirits in thine ear,\nAnd chastise with the valour of my tongue","All that impedes thee from the golden round,\nWhich fate and metaphysical aid doth seem\nTo have thee crown’d withal."],"modern_pages":["You are Glamis and Cawdor, and you will be what you are promised. Yet I fear your nature: it is too full of the milk of human kindness to take the shortest way. You want to be great;","you are not without ambition, but you lack the wickedness that should go with it. What you want greatly, you want to gain honestly; you would not cheat, and yet you want to win wrongly.","You want, great Glamis, the thing that cries, “You must do this,” if you are to have it, and the thing you are more afraid to do than you wish undone.","Hurry here, so that I can pour my spirit into your ear and scold away with my tongue everything that keeps you from the golden crown, with which fate and supernatural help seem to intend to crown you."]},{"t":"dir","text":"Enter a Messenger."},{"t":"say","who":"LADY MACBETH","post":[],"pages":["What is your tidings?"],"modern_pages":["What is your news?"]},{"t":"say","who":"MESSENGER","post":[],"pages":["The King comes here tonight."],"modern_pages":["The King is coming here tonight."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Thou’rt mad to say it.\nIs not thy master with him? who, were’t so,\nWould have inform’d for preparation."],"modern_pages":["You are mad to say that. Isn't your master with him? If he were, he would have sent word so we could prepare."]},{"t":"say","who":"MESSENGER","post":[],"pages":["So please you, it is true. Our thane is coming.\nOne of my fellows had the speed of him,\nWho, almost dead for breath, had scarcely more\nThan would make up his message."],"modern_pages":["If it pleases you, it is true. Our thane is coming. One of my companions outran him and, almost dead for breath, had barely enough left to deliver his message."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Give him tending.\nHe brings great news."],"modern_pages":["Look after him. He brings great news."]},{"t":"dir","text":"Exit Messenger."},{"t":"say","who":"LADY MACBETH","post":[],"pages":["The raven himself is hoarse\nThat croaks the fatal entrance of Duncan\nUnder my battlements. Come, you spirits\nThat tend on mortal thoughts, unsex me here,","And fill me, from the crown to the toe, top-full\nOf direst cruelty! make thick my blood,\nStop up th’ access and passage to remorse,\nThat no compunctious visitings of nature","Shake my fell purpose, nor keep peace between\nTh’ effect and it! Come to my woman’s breasts,\nAnd take my milk for gall, your murd’ring ministers,\nWherever in your sightless substances","You wait on nature’s mischief! Come, thick night,\nAnd pall thee in the dunnest smoke of hell\nThat my keen knife see not the wound it makes,","Nor heaven peep through the blanket of the dark\nTo cry, “Hold, hold!”"],"modern_pages":["Even the raven is hoarse that croaks Duncan's fatal arrival under my battlements.","Come, you spirits that attend on murderous thoughts, unsex me here and fill me from head to toe, brim-full, with the cruellest cruelty.","Thicken my blood and block every passage to remorse, so that no natural feelings of conscience shake my evil purpose or make peace between the deed and its execution.","Come to my woman's breasts and take my milk in exchange for gall, you murdering agents, wherever in your invisible forms you serve nature's mischief.","Come, thick night, and wrap yourself in the darkest smoke of hell, so that my sharp knife cannot see the wound it makes and heaven cannot peer through the blanket of darkness to cry, “Stop, stop!”"]},{"t":"dir","text":"Enter Macbeth."},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Great Glamis, worthy Cawdor!\nGreater than both, by the all-hail hereafter!\nThy letters have transported me beyond","This ignorant present, and I feel now\nThe future in the instant."],"modern_pages":["Great Glamis, worthy Cawdor—greater than both, because of the greeting of what is to come! Your letter has carried me beyond this ignorant present, and now I feel the future in this very moment."]},{"t":"say","who":"MACBETH","post":[],"pages":["My dearest love,\nDuncan comes here tonight."],"modern_pages":["My dearest love, Duncan is coming here tonight."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["And when goes hence?"],"modern_pages":["And when does he leave?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Tomorrow, as he purposes."],"modern_pages":["Tomorrow, as he intends."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["O, never\nShall sun that morrow see!\nYour face, my thane, is as a book where men\nMay read strange matters. To beguile the time,","Look like the time; bear welcome in your eye,\nYour hand, your tongue: look like the innocent flower,\nBut be the serpent under’t. He that’s coming\nMust be provided for; and you shall put","This night’s great business into my dispatch;\nWhich shall to all our nights and days to come\nGive solely sovereign sway and masterdom."],"modern_pages":["Oh, the sun will never see that tomorrow! Your face, my thane, is like a book in which people can read strange things. To deceive the present moment, look like the present moment;","carry welcome in your eye, your hand and your tongue. Look like the innocent flower, but be the serpent beneath it.","The man who is coming must be prepared for, and you will put tonight's great business in my hands; it will give us complete sovereign power and mastery for all our nights and days to come."]},{"t":"say","who":"MACBETH","post":[],"pages":["We will speak further."],"modern_pages":["We will talk further."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Only look up clear;\nTo alter favour ever is to fear.\nLeave all the rest to me."],"modern_pages":["Just keep a clear, cheerful face; to change your expression is always to show fear. Leave everything else to me."]},{"t":"dir","text":"Exeunt."}]},{"id":"scene-1-6","location":"The same. Before the Castle.","events":[{"t":"dir","text":"Hautboys. Servants of Macbeth attending."},{"t":"dir","text":"Enter Duncan, Malcolm, Donalbain, Banquo, Lennox, Macduff, Ross, Angus and Attendants."},{"t":"say","who":"DUNCAN","post":[],"pages":["This castle hath a pleasant seat. The air\nNimbly and sweetly recommends itself\nUnto our gentle senses."],"modern_pages":["This castle is pleasantly situated. The air gracefully and sweetly presents itself to our gentle senses."]},{"t":"say","who":"BANQUO","post":[],"pages":["This guest of summer,\nThe temple-haunting martlet, does approve,\nBy his loved mansionry, that the heaven’s breath\nSmells wooingly here: no jutty, frieze,","Buttress, nor coign of vantage, but this bird\nhath made his pendant bed and procreant cradle.\nWhere they most breed and haunt, I have observ’d\nThe air is delicate."],"modern_pages":["This summer guest, the martlet that haunts churches, proves by its favourite nesting places that heaven's breath smells sweetly here.","There is no projecting corner, frieze, buttress or advantageous nook where this bird has not made its hanging nest and breeding cradle. Where they most breed and live, I have noticed the air is delicate."]},{"t":"dir","text":"Enter Lady Macbeth."},{"t":"say","who":"DUNCAN","post":[],"pages":["See, see, our honour’d hostess!—\nThe love that follows us sometime is our trouble,\nWhich still we thank as love. Herein I teach you","How you shall bid God ’ild us for your pains,\nAnd thank us for your trouble."],"modern_pages":["See, see, our honoured hostess! The love that follows us is sometimes a trouble to us, yet we still thank it as love.","In this I teach you how you should ask God to reward us for your trouble and thank us for troubling you."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["All our service,\nIn every point twice done, and then done double,\nWere poor and single business to contend\nAgainst those honours deep and broad wherewith","Your Majesty loads our house: for those of old,\nAnd the late dignities heap’d up to them,\nWe rest your hermits."],"modern_pages":["All our service, done twice over in every detail and then doubled again, would be poor and insignificant compared with the deep and broad honours with which your Majesty burdens our house.","For those honours of old, and the recent dignities heaped on top of them, we remain your humble servants, praying for you."]},{"t":"say","who":"DUNCAN","post":[],"pages":["Where’s the Thane of Cawdor?\nWe cours’d him at the heels, and had a purpose\nTo be his purveyor: but he rides well;\nAnd his great love, sharp as his spur, hath holp him","To his home before us. Fair and noble hostess,\nWe are your guest tonight."],"modern_pages":["Where is the Thane of Cawdor? We followed close at his heels and meant to arrive before him to prepare for him, but he rides well, and his great love, sharp as his spur, helped him get home before us.","Fair and noble hostess, we are your guest tonight."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Your servants ever\nHave theirs, themselves, and what is theirs, in compt,\nTo make their audit at your Highness’ pleasure,\nStill to return your own."],"modern_pages":["Your servants always hold themselves, their service and everything they have in trust, ready to render their account at your Highness's pleasure and return what is yours to you."]},{"t":"say","who":"DUNCAN","post":[],"pages":["Give me your hand;\nConduct me to mine host: we love him highly,\nAnd shall continue our graces towards him.\nBy your leave, hostess."],"modern_pages":["Give me your hand. Take me to my host. We love him greatly and will continue to show him our favour. By your leave, hostess."]},{"t":"dir","text":"Exeunt."}]},{"id":"scene-1-7","location":"The same. A Lobby in the Castle.","events":[{"t":"dir","text":"Hautboys and torches. Enter, and pass over, a Sewer and divers Servants with dishes and service. Then enter Macbeth."},{"t":"say","who":"MACBETH","post":[],"pages":["If it were done when ’tis done, then ’twere well\nIt were done quickly. If th’ assassination\nCould trammel up the consequence, and catch\nWith his surcease success; that but this blow","Might be the be-all and the end-all—here,\nBut here, upon this bank and shoal of time,\nWe’d jump the life to come. But in these cases\nWe still have judgement here; that we but teach","Bloody instructions, which being taught, return\nTo plague th’ inventor. This even-handed justice\nCommends th’ ingredience of our poison’d chalice\nTo our own lips. He’s here in double trust:","First, as I am his kinsman and his subject,\nStrong both against the deed; then, as his host,\nWho should against his murderer shut the door,\nNot bear the knife myself. Besides, this Duncan","Hath borne his faculties so meek, hath been\nSo clear in his great office, that his virtues\nWill plead like angels, trumpet-tongued, against\nThe deep damnation of his taking-off;","And pity, like a naked new-born babe,\nStriding the blast, or heaven’s cherubin, hors’d\nUpon the sightless couriers of the air,\nShall blow the horrid deed in every eye,","That tears shall drown the wind.—I have no spur\nTo prick the sides of my intent, but only\nVaulting ambition, which o’erleaps itself\nAnd falls on th’ other—"],"modern_pages":["If it were over when it is done, then it would be good to do it quickly.","If the assassination could tie up all its consequences and secure success by Duncan's death—if this single blow could be everything, here and now, on this shore and shallow of time—we would risk the life to come.","But in cases like this we still face judgement in this life: we only teach bloody lessons which, once taught, come back to plague the teacher.","This impartial justice puts the ingredients of our poisoned cup to our own lips. He is here in double trust: first, as his relative and his subject, I have strong reasons against the deed;","then, as his host, I should shut the door against his murderer, not wield the knife myself.","Besides, this Duncan has used his powers so gently and been so blameless in his great office that his virtues will plead like angels with trumpets against the deep damnation of his murder, and pity, like a","naked newborn baby riding the storm or heaven's cherubim mounted on the invisible messengers of the air, will blow the horrible deed into every eye until tears drown the wind.","I have no spur to prick the sides of my intention, only vaulting ambition, which leaps too far and falls on the other side—"]},{"t":"dir","text":"Enter Lady Macbeth."},{"t":"say","who":"MACBETH","post":[],"pages":["How now! what news?"],"modern_pages":["Well! What news?"]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["He has almost supp’d. Why have you left the chamber?"],"modern_pages":["He has almost finished supper. Why have you left the room?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Hath he ask’d for me?"],"modern_pages":["Has he asked for me?"]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Know you not he has?"],"modern_pages":["Don't you know he has?"]},{"t":"say","who":"MACBETH","post":[],"pages":["We will proceed no further in this business:\nHe hath honour’d me of late; and I have bought\nGolden opinions from all sorts of people,","Which would be worn now in their newest gloss,\nNot cast aside so soon."],"modern_pages":["We will go no further in this business. He has honoured me recently, and I have won golden opinions from all sorts of people, which should be worn now in their newest shine, not cast aside so soon."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Was the hope drunk\nWherein you dress’d yourself? Hath it slept since?\nAnd wakes it now, to look so green and pale\nAt what it did so freely? From this time","Such I account thy love. Art thou afeard\nTo be the same in thine own act and valour\nAs thou art in desire? Wouldst thou have that\nWhich thou esteem’st the ornament of life,","And live a coward in thine own esteem,\nLetting “I dare not” wait upon “I would,”\nLike the poor cat i’ th’ adage?"],"modern_pages":["Was the hope in which you dressed yourself drunk? Has it slept since then, and does it wake now to look so sickly and pale at what it once embraced so freely?","From now on I will reckon your love in the same way. Are you afraid to be the same in your actions and courage as you are in your desires?","Do you want to have what you regard as life's ornament, yet live as a coward in your own estimation, letting “I dare not” wait on “I would,” like the poor cat in the proverb?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Pr’ythee, peace!\nI dare do all that may become a man;\nWho dares do more is none."],"modern_pages":["Please, be quiet! I dare do everything that is fitting for a man; whoever dares do more is not a man."]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["What beast was’t, then,\nThat made you break this enterprise to me?\nWhen you durst do it, then you were a man;\nAnd, to be more than what you were, you would","Be so much more the man. Nor time nor place\nDid then adhere, and yet you would make both:\nThey have made themselves, and that their fitness now\nDoes unmake you. I have given suck, and know","How tender ’tis to love the babe that milks me:\nI would, while it was smiling in my face,\nHave pluck’d my nipple from his boneless gums","And dash’d the brains out, had I so sworn as you\nHave done to this."],"modern_pages":["What kind of beast was it, then, that made you propose this enterprise to me? When you dared to do it, then you were a man, and to be more than you were, you would be that much more of a man.","Neither time nor place was right then, and yet you wanted to make both right; now they have made themselves right, and their fitness unmakes you.","I have nursed a baby and know how tender it is to love the child that feeds from me;","I would, while it was smiling in my face, have torn my nipple from its toothless gums and dashed its brains out, if I had sworn as you have sworn to do this."]},{"t":"say","who":"MACBETH","post":[],"pages":["If we should fail?"],"modern_pages":["What if we should fail?"]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["We fail?\nBut screw your courage to the sticking-place,\nAnd we’ll not fail. When Duncan is asleep\n(Whereto the rather shall his day’s hard journey","Soundly invite him), his two chamberlains\nWill I with wine and wassail so convince\nThat memory, the warder of the brain,\nShall be a fume, and the receipt of reason","A limbeck only: when in swinish sleep\nTheir drenched natures lie as in a death,\nWhat cannot you and I perform upon\nTh’ unguarded Duncan? what not put upon","His spongy officers; who shall bear the guilt\nOf our great quell?"],"modern_pages":["We fail? Just tighten your courage to its fullest pitch and we will not fail.","When Duncan is asleep—and his hard day's journey will all the more soundly invite him to sleep—I will so overwhelm his two chamberlains with wine and feasting that memory, the guardian of the brain, will be only a vapour and reason's storehouse only a still.","When their drunken bodies lie in piggish sleep as if in death, what could you and I not do to the unguarded Duncan? What could we not blame on his spongy officers, who will bear the guilt of our great murder?"]},{"t":"say","who":"MACBETH","post":[],"pages":["Bring forth men-children only;\nFor thy undaunted mettle should compose\nNothing but males. Will it not be receiv’d,\nWhen we have mark’d with blood those sleepy two","Of his own chamber, and us’d their very daggers,\nThat they have done’t?"],"modern_pages":["Bear only sons, for your fearless spirit should make nothing but males.","Won't it be believed, when we have smeared those two sleepy men of his own chamber with blood and used their very daggers, that they have done it?"]},{"t":"say","who":"LADY MACBETH","post":[],"pages":["Who dares receive it other,\nAs we shall make our griefs and clamour roar\nUpon his death?"],"modern_pages":["Who would dare believe anything else, when we make our grief and clamour roar out over his death?"]},{"t":"say","who":"MACBETH","post":[],"pages":["I am settled, and bend up\nEach corporal agent to this terrible feat.\nAway, and mock the time with fairest show:\nFalse face must hide what the false heart doth know."],"modern_pages":["I am decided, and I am summoning every physical power to this terrible deed. Away, and deceive the present moment with the fairest appearance: a false face must hide what the false heart knows."]},{"t":"dir","text":"Exeunt."}]}],"roles":{"DUNCAN":"King of Scotland","MALCOLM":"Duncan’s elder son","DONALBAIN":"Duncan’s younger son","MACBETH":"Thane of Glamis, a general of Duncan’s","BANQUO":"a general, Macbeth’s friend","FLEANCE":"Banquo’s son","MACDUFF":"Thane of Fife","LADY MACBETH":"Macbeth’s wife","LADY MACDUFF":"Macduff’s wife","SON":"Macduff’s young son","LENNOX":"a Scottish thane","ROSS":"a Scottish thane","ANGUS":"a Scottish thane","CAITHNESS":"a Scottish thane","MENTEITH":"a Scottish thane","SIWARD":"Earl of Northumberland, an English general","YOUNG SIWARD":"Siward’s son","SEYTON":"Macbeth’s officer","FIRST WITCH":"one of the three Weird Sisters","SECOND WITCH":"one of the three Weird Sisters","THIRD WITCH":"one of the three Weird Sisters","HECATE":"queen of the witches","APPARITION":"a vision raised by the witches","DOCTOR":"a doctor of physic","GENTLEWOMAN":"attending Lady Macbeth","PORTER":"porter of Macbeth’s castle","OLD MAN":"a Scottish elder","SOLDIER":"a bleeding captain","SOLDIERS":"of Malcolm’s army","MESSENGER":"a messenger","SERVANT":"a servant","LORD":"a Scottish lord","LORDS":"Scottish lords","FIRST MURDERER":"a hired killer","SECOND MURDERER":"a hired killer","THIRD MURDERER":"a hired killer","MURDERER":"a hired killer","BOTH MURDERERS":"hired killers"}};
+const STAGING = ({
+  _meta: {
+    place: 'Scotland, the eleventh century',
+    intro: 'A battle has been won and a king is grateful. On a stormy heath, three strange women have something to tell the victorious generals.',
+    after: 'The King is under Macbeth\u2019s roof tonight, and Macbeth is under his wife\u2019s eye.',
+  },
+  'scene-1-1': { bg: 'heath', bgOpts: { seed: 201, bolt: 300 } },
+  'scene-1-2': { bg: 'camp' },
+  'scene-1-3': { bg: 'heath', bgOpts: { seed: 202, bolt: 640 }, cues: {
+    '30': { out: [['w1', 'F'], ['w2', 'F'], ['w3', 'F']] },                         // "The Witches vanish."
+  } },
+  'scene-1-4': { bg: 'hall', bgOpts: { seed: 223 } },
+  'scene-1-5': { bg: 'room', bgOpts: { wall: '#4e444c', night: true, windows: [300, 700], hang: '#3a1a2a', seed: 75 } },
+  'scene-1-6': { bg: 'castleFront' },
+  'scene-1-7': { bg: 'hall', bgOpts: { night: true, throne: false, seed: 225 }, cues: {
+    // a procession of servants with dishes and torches crosses the lobby; Macbeth comes in behind them
+    '0': { replace: true, in: [['sv1', 'L', 330, 455, { torch: true }], ['sv2', 'L', 250, 492, { torch: true }], ['mac', 'L', 450, 470]] },
+    '1': { out: [['sv1', 'R'], ['sv2', 'R']] },
+  } },
+});
+const CAST = // Who's-on-stage panel for Macbeth: descriptions written for the reader (not Shakespeare's text).
+// `text` is a string, or { actNumber: string }: the latest entry at or before the current act is used, and each describes the
+// character as that act BEGINS (so no later plot is given away). Roles come from roles.py.
+({
+  order: ['mac', 'lm', 'ban', 'banG', 'mcd', 'dun', 'mal', 'don', 'fle', 'lmd', 'son', 'w1', 'w2', 'w3', 'hec', 'len', 'ross', 'ang', 'cai', 'men', 'siw', 'ysi',
+          'sey', 'doc', 'gw', 'por', 'old', 'capt', 'msg', 'mur1', 'mur2', 'mur3', 'app', 'kg1',
+          'lords', 'attendants', 'soldiers', 'servants'],
+  bios: {
+    mac:  { text: {
+      1: 'Thane of Glamis and one of King Duncan\u2019s best generals: brave, admired, and loyal. He has just won a battle and does not yet know what is waiting for him.',
+      2: 'The King is his guest tonight. A great prize is within reach, and he cannot stop thinking about how.',
+      3: 'He wears the crown, and finds that having it is not the same as being safe.',
+      4: 'A king who sleeps badly and trusts almost no one. He wants to know what is coming, whatever the price.',
+      5: 'A king in a besieged castle, holding on to the promises he was given.' } },
+    lm:   { text: {
+      1: 'Macbeth\u2019s wife: sharp, ambitious, and sure of her husband\u2019s worth, even when he is not.',
+      2: 'Hostess to the King, and the one who has been steadier than her husband.',
+      3: 'Queen of Scotland, and still the one who tries to hold things together.',
+      4: 'A queen who is more silent now than she was.',
+      5: 'She has not been well for some time.' } },
+    ban:  { text: {
+      1: 'A fellow general of Macbeth\u2019s, honest and steady. The witches have something to say to him as well.',
+      3: 'Macbeth\u2019s old friend, and a man who remembers exactly what was said on the heath.' } },
+    mcd:  { text: {
+      1: 'Thane of Fife: plain-spoken, loyal to the King, and quick to say what he sees.',
+      3: 'A thane who has noticed that certain people have stopped coming to court.' } },
+    banG: { text: 'Banquo\u2019s ghost: pale, silent, and visible to only one man in the room.' },
+    dun:  { text: 'The King of Scotland. Elderly, kind, and generous to those who serve him; a king who trusts people on first sight.' },
+    mal:  { text: 'Duncan\u2019s elder son and the heir to the throne. Young, careful, and watching what is going on around him.' },
+    don:  { text: 'Duncan\u2019s younger son, Malcolm\u2019s brother.' },
+    fle:  { text: 'Banquo\u2019s young son, who goes where his father goes.' },
+    lmd:  { text: 'Macduff\u2019s wife, who keeps house at Fife and has opinions about leaving it.' },
+    son:  { text: 'Macduff\u2019s small son. Sharp, funny, and not at all afraid to talk back.' },
+    w1:   { text: 'One of the three Weird Sisters: spirits who talk in riddles and rhymes and who know what is about to happen.' },
+    w2:   { text: 'One of the three Weird Sisters. They finish one another\u2019s lines, and not one of their promises is plain.' },
+    w3:   { text: 'One of the three Weird Sisters. Whatever they know, they tell it only in half-truths.' },
+    hec:  { text: 'Goddess of witchcraft, and the Sisters\u2019 mistress. She is angry that no one asked her.' },
+    len:  { text: 'A Scottish thane at court. Careful with words, and watching how things unfold.' },
+    ross: { text: 'A Scottish thane who is often the one who brings news, whether good or bad.' },
+    ang:  { text: 'A Scottish thane, often sent with messages.' },
+    cai:  { text: 'A Scottish thane.' },
+    men:  { text: 'A Scottish thane.' },
+    siw:  { text: 'Earl of Northumberland and the English general. A veteran soldier who does not waste words.' },
+    ysi:  { text: 'The Earl of Northumberland\u2019s son: young, eager, and wanting to prove himself in battle.' },
+    sey:  { text: 'An officer who serves Macbeth, and does what he is told.' },
+    doc:  { text: 'A doctor of physic, who has been called in to look at a patient who does not respond to medicine.' },
+    gw:   { text: 'A gentlewoman in the Queen\u2019s household, who has seen something that worries her.' },
+    por:  { text: 'The porter at Macbeth\u2019s castle: a rough sort who is not happy to be woken so early.' },
+    old:  { text: 'An old man who has lived seventy years and has never seen a night like this.' },
+    capt: { text: 'A soldier from the battlefield, badly wounded, who has news of the fight.' },
+    msg:  { text: 'A messenger, who brings news and hopes to leave again quickly.' },
+    mur1: { text: 'A hired killer, with a grudge against the world and little to lose.' },
+    mur2: { text: 'A hired killer, with a grudge against the world and little to lose.' },
+    mur3: { text: 'A hired killer, who turns up uninvited.' },
+    app:  { text: 'A vision, called up by the witches to answer Macbeth\u2019s questions.' },
+    kg1:  { text: 'A king in a parade of kings.' },
+  },
+  groups: {
+    lords:      { ids: ['lrd1', 'lrd2', 'lrd3'], name: 'Lords', single: 'Lord', text: 'Scottish noblemen: thanes who sit at the King\u2019s table.' },
+    attendants: { ids: ['att1', 'att2', 'att3'], name: 'Attendants', single: 'Attendant', text: 'Members of the royal household.' },
+    soldiers:   { ids: ['sol1', 'sol2', 'sol3', 'sol1b', 'sol2b', 'sol3b'], name: 'Soldiers', single: 'Soldier', text: 'Men at arms, who march for whichever lord has called them.' },
+    servants:   { ids: ['sv1', 'sv2'], name: 'Servants', single: 'Servant', text: 'Household servants.' },
+  },
+});
+const ACTS = [{"n": 1, "scenes": ["An open Place.", "A Camp near Forres.", "A heath.", "Forres. A Room in the Palace.", "Inverness. A Room in Macbeth’s Castle.", "The same. Before the Castle.", "The same. A Lobby in the Castle."]}, {"n": 2, "scenes": ["Inverness. Court within the Castle.", "The same.", "The same.", "The same. Without the Castle."]}, {"n": 3, "scenes": ["Forres. A Room in the Palace.", "The same. Another Room in the Palace.", "The same. A Park or Lawn, with a gate leading to the Palace.", "The same. A Room of state in the Palace.", "The heath.", "Forres. A Room in the Palace."]}, {"n": 4, "scenes": ["A dark Cave. In the middle, a Cauldron Boiling.", "Fife. A Room in Macduff’s Castle.", "England. Before the King’s Palace."]}, {"n": 5, "scenes": ["Dunsinane. A Room in the Castle.", "The Country near Dunsinane.", "Dunsinane. A Room in the Castle.", "Country near Dunsinane: a Wood in view.", "Dunsinane. Within the castle.", "The same. A Plain before the Castle.", "The same. Another part of the Plain.", "The same. Another part of the field."]}];            // [{n, scenes:[location,...]}] for every act: used for navigation
+const PLAY = // Per-play settings the engine needs (Macbeth). Injected into template.html as `PLAY`.
+({
+  title: 'MACBETH', key: 'macbeth', prefix: 'macbeth-act', index: 'macbeth-index.html', nacts: 5,
+  credit: 'Shakespeare\u2019s words, exactly as written (Project Gutenberg #1533, public domain)',
+  modernNote: 'a modern-English paraphrase of every speech',
+  againAct: 'Begin again at Act I',
+  speaker: {
+    'FIRST WITCH': 'w1', 'SECOND WITCH': 'w2', 'THIRD WITCH': 'w3', HECATE: 'hec', ALL: '*',
+    DUNCAN: 'dun', MALCOLM: 'mal', DONALBAIN: 'don', MACBETH: 'mac', BANQUO: 'ban', FLEANCE: 'fle', MACDUFF: 'mcd',
+    'LADY MACBETH': 'lm', 'LADY MACDUFF': 'lmd', SON: 'son', LENNOX: 'len', ROSS: 'ross', ANGUS: 'ang', CAITHNESS: 'cai', MENTEITH: 'men',
+    SIWARD: 'siw', 'YOUNG SIWARD': 'ysi', SEYTON: 'sey', DOCTOR: 'doc', GENTLEWOMAN: 'gw', PORTER: 'por', 'OLD MAN': 'old',
+    MESSENGER: 'msg', SOLDIER: 'capt', SOLDIERS: 'sol1', SERVANT: 'sv1', LORD: 'lrd1', LORDS: '*', APPARITION: 'app',
+    'FIRST MURDERER': 'mur1', 'SECOND MURDERER': 'mur2', 'THIRD MURDERER': 'mur3', MURDERER: 'mur1', 'BOTH MURDERERS': '*', 'MACBETH, LENNOX': '*',
+  },
+  speakerLabel: { SOLDIER: 'Captain', SOLDIERS: 'Soldiers', LORDS: 'Lords', 'BOTH MURDERERS': 'Both Murderers', 'MACBETH, LENNOX': 'Macbeth & Lennox', SON: 'Macduff\u2019s Son' },
+  roleKey: {},
+  dpKey: { w1: 'FIRST WITCH', w2: 'SECOND WITCH', w3: 'THIRD WITCH', hec: 'HECATE', dun: 'DUNCAN', mal: 'MALCOLM', don: 'DONALBAIN', mac: 'MACBETH',
+    ban: 'BANQUO', banG: 'BANQUO', fle: 'FLEANCE', mcd: 'MACDUFF', lm: 'LADY MACBETH', lmd: 'LADY MACDUFF', son: 'SON', len: 'LENNOX', ross: 'ROSS',
+    ang: 'ANGUS', cai: 'CAITHNESS', men: 'MENTEITH', siw: 'SIWARD', ysi: 'YOUNG SIWARD', sey: 'SEYTON', doc: 'DOCTOR', gw: 'GENTLEWOMAN', por: 'PORTER',
+    old: 'OLD MAN', msg: 'MESSENGER', capt: 'SOLDIER', mur1: 'FIRST MURDERER', mur2: 'SECOND MURDERER', mur3: 'THIRD MURDERER', app: 'APPARITION' },
+  exitSpeaker: true, absorbHand: true,
+  extra: /^(att|sv|lrd|sol|kg)\d$/,
+  // "Flourish. Enter ..." / "Alarums. Enter ..." / "A banquet prepared. Enter ...": the noise comes first, then the entrance
+  lead: /^(?:(?:Flourish|Alarums?|Retreat|Thunder|Sennet|Hautboys|A banquet|Drum)[^.]*\.\s+)+(?=Re-?enter|Enter|Exit|Exeunt)/i,
+  // Who a stage direction means. Returns sprite ids in the order they are named.
+  resolve(text, present, entering, def, G) {
+    const t = text.replace(/Macbeth\u2019s head/g, ' ').replace(/\bas (?:King|Queen)\b/gi, ' ');
+    const hits = [], at = (re) => { const m = re.exec(t); return m ? m.index : -1; };
+    const one = (re, id) => { const i = at(re); if (i >= 0) hits.push([i, [id]]); };
+    const NAMES = [[/\bDuncan\b/, 'dun'], [/\bMalcolm\b/, 'mal'], [/\bDonalbain\b/, 'don'], [/(?<!Lady )\bMacbeth\b/, 'mac'], [/\bLady Macbeth\b/, 'lm'],
+      [/\bLady Macduff\b/, 'lmd'], [/(?<!Lady )\bMacduff\b/, 'mcd'], [/\bBanquo\b/, 'ban'], [/\bFleance\b/, 'fle'], [/\bLennox\b/, 'len'], [/\bRoss\b/, 'ross'],
+      [/\bAngus\b/, 'ang'], [/\bCaithness\b/, 'cai'], [/\bMenteith\b/, 'men'], [/\bSeyton\b/, 'sey'], [/\bHecate\b/, 'hec'], [/\bPorter\b/, 'por'],
+      [/\bOld Man\b/, 'old'], [/\bDoctor\b/, 'doc'], [/\bGentlewoman\b/, 'gw'], [/\bCaptain\b/, 'capt'], [/\bMessenger\b/, 'msg'],
+      [/\byoung Siward\b/, 'ysi'], [/(?<!young )\b(?:old )?Siward\b(?! and his Son)/, 'siw']];
+    for (const [re, id] of NAMES) one(re, id);
+    if (/Siward and his Son/.test(t)) hits.push([at(/Siward and his Son/), ['siw', 'ysi']]);
+    else if (/\bSon\b/.test(t)) one(/\bSon\b/, 'son');
+    const grp = (re, ids, n) => { const i = at(re); if (i < 0) return;
+      hits.push([i, entering ? ids.filter(x => !present.has(x)).slice(0, n || ids.length) : ids.filter(x => present.has(x))]); };
+    grp(/\bWitches\b/, ['w1', 'w2', 'w3']);
+    if (/\bthree Murderers\b/i.test(t)) grp(/\bMurderers\b/, ['mur1', 'mur2', 'mur3']);
+    else if (/\bMurderers\b/.test(t)) grp(/\bMurderers\b/, ['mur1', 'mur2']);
+    else if (/\b(?:first )?Murderer\b/.test(t)) grp(/\b(?:first )?Murderer\b/, ['mur1'], 1);
+    if (/\bServants\b/.test(t)) grp(/\bServants\b/, ['sv1', 'sv2']); else grp(/\bServant\b/, ['sv1'], 1);
+    grp(/\bAttendants\b/, ['att1', 'att2']); if (!/\bAttendants\b/.test(t)) grp(/\bAttendant\b|\battended\b/, ['att1'], 1);
+    grp(/\bLords\b/, ['lrd1', 'lrd2']); grp(/\banother Lord\b/, ['lrd1'], 1); grp(/\bThanes\b/, ['lrd1', 'lrd2']);
+    grp(/\bSoldiers\b|\bArmy\b/, ['sol1', 'sol2', 'sol3']);
+    hits.sort((p, q) => p[0] - q[0]);
+    const ids = [...new Set(hits.flatMap(h => h[1]))];
+    if (!entering && /\ball except\b/i.test(t)) return [...present.keys()].filter(i => !ids.includes(i));      // "Exeunt all except Doctor"
+    return ids;
+  },
+});            // per-play settings: title, storage key, page names, cast tables (see play-*.js)
+const ACT = +DATA.act;
+const META = STAGING._meta || {};
+
+const W = 960, H = 540;
+const BUBBLE_BOTTOM = 176;          // speech bubbles live in the top band of the stage
+const CPS = 75;                     // typewriter speed (characters / second)
+
+/* Shared by the game pages and the index: the cast's look, and how to draw one sprite. */
+const U = 3;   // size of one sprite "pixel" on the 960x540 stage
+
+const CHARS = {
+  // ---- Venice
+  rod:   { name: 'Roderigo', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#3b5ba8', trim: '#e8d27a', pants: '#2a2f55', hat: 'plume', hatc: '#2c3d78', sword: true },
+  iago:  { name: 'Iago', skin: '#dcb78d', hair: '#2a1c14', style: 'short', beard: '#2a1c14', goatee: true, top: '#2f6b4a', trim: '#c9a24a', pants: '#3a2a20', cloak: '#4a3626', sword: true },
+  bra:   { name: 'Brabantio', skin: '#e6c7a2', hair: '#c9c9d2', style: 'bald', beard: '#e8e8ee', robe: true, top: '#6a2f8a', trim: '#e8d27a', hat: 'senator', hatc: '#1d1230' },
+  oth:   { name: 'Othello', skin: '#6e4528', hair: '#17110e', style: 'short', top: '#f0efe8', trim: '#d4a82e', belt: '#d4a82e', pants: '#2b2f45', cloak: '#a8262e', sword: true },
+  cas:   { name: 'Cassio', skin: '#ebcaa5', hair: '#5a3a22', style: 'short', top: '#b7342f', trim: '#e8d27a', pants: '#2f3350', sword: true },
+  des:   { name: 'Desdemona', skin: '#f3d6bb', hair: '#b9823c', style: 'long', robe: true, top: '#f4efe6', trim: '#7aa0d8', belt: '#7aa0d8' },
+  duke:  { name: 'Duke', skin: '#e6c7a2', hair: '#d8d8e0', style: 'short', beard: '#d8d8e0', robe: true, top: '#b8302b', trim: '#e8c24a', hat: 'corno', hatc: '#b8302b' },
+  sen1:  { name: 'First Senator', short: 'Senator', skin: '#e0bf9a', hair: '#8e8e9a', style: 'bald', beard: '#8e8e9a', robe: true, top: '#7a2a3a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  sen2:  { name: 'Second Senator', short: 'Senator', skin: '#dcb995', hair: '#4b4038', style: 'short', robe: true, top: '#2f3f7a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  // ---- Cyprus and the rest of the household
+  emi:   { name: 'Emilia', skin: '#e9c9a6', hair: '#3b2a20', style: 'long', robe: true, top: '#8a4a36', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  mon:   { name: 'Montano', skin: '#dcb68c', hair: '#9a9aa6', style: 'short', beard: '#9a9aa6', top: '#2f5a4a', trim: '#c8b060', pants: '#2a2f2a', cloak: '#3a4a3a', sword: true },
+  bia:   { name: 'Bianca', skin: '#f0d0b0', hair: '#2a1810', style: 'long', robe: true, top: '#d0602f', trim: '#f0c860', belt: '#f0c860' },
+  gra:   { name: 'Gratiano', skin: '#e2c29c', hair: '#a8a8b4', style: 'bald', beard: '#a8a8b4', robe: true, top: '#2f4a8a', trim: '#d8c070', hat: 'senator', hatc: '#1a1a2a' },
+  lod:   { name: 'Lodovico', skin: '#e6c7a2', hair: '#3a2a20', style: 'short', top: '#4a2f6a', trim: '#e0c870', belt: '#e0c870', pants: '#1f1a2a', cloak: '#2a2038', hat: 'plume', hatc: '#241a3a', sword: true },
+  clown: { name: 'Clown', skin: '#e6c7a2', hair: '#8a3a2a', style: 'short', top: '#c8432f', trim: '#f0c030', belt: '#f0c030', pants: '#2f5fa8', hat: 'jester', hatc: '#2f9a5a' },
+  herald:{ name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  // ---- crowd and extras (grouped into one card in the cast panel)
+  off1:  { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  off2:  { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co1:   { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co2:   { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  g1:    { name: 'Officer', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g2:    { name: 'Officer', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g3:    { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g4:    { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  sv1:   { name: 'Servant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#8a6f4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  sv2:   { name: 'Servant', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#7a7f5a', trim: '#aaa86a', pants: '#3a3024', hat: 'cap', hatc: '#4e5238' },
+  att1:  { name: 'Attendant', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#4f5d7a', trim: '#aab6d8', pants: '#2a2f40', hat: 'cap', hatc: '#34405a' },
+  att2:  { name: 'Attendant', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#4f6a5a', trim: '#aad8c0', pants: '#2a3a30', hat: 'cap', hatc: '#34503f' },
+  att3:  { name: 'Attendant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#7a5f7a', trim: '#d8b8d8', pants: '#2f2a3a', hat: 'cap', hatc: '#4e3a50' },
+  gen1:  { name: 'Gentleman', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', hat: 'cap', hatc: '#2a4a64' },
+  gen2:  { name: 'Gentleman', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#8a5a3a', trim: '#d8c070', pants: '#2f2a24', hat: 'cap', hatc: '#5a3a24' },
+  gen3:  { name: 'Gentleman', skin: '#e6c7a2', hair: '#7a5a3a', style: 'short', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', hat: 'cap', hatc: '#3a5a2a' },
+  gen4:  { name: 'Gentleman', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#3a2a30', hat: 'cap', hatc: '#5a2434' },
+  mus1:  { name: 'Musician', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#6a4a8a', trim: '#e0c870', pants: '#2a2438', hat: 'beret', hatc: '#4a2f6a' },
+  mus2:  { name: 'Musician', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#3a6a6a', trim: '#e0c870', pants: '#243434', hat: 'beret', hatc: '#2a4a4a' },
+  mus3:  { name: 'Musician', skin: '#e6c7a2', hair: '#8a5a2a', style: 'short', top: '#8a6a3a', trim: '#e0c870', pants: '#34281a', hat: 'beret', hatc: '#5a4224' },
+  ppl1:  { name: 'Townsman', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#a07a4a', trim: '#c8aa78', pants: '#3a2c20', hat: 'cap', hatc: '#6a4a2a' },
+  ppl2:  { name: 'Townswoman', skin: '#e6c7a2', hair: '#4a2a1a', style: 'long', robe: true, top: '#a84a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  ppl3:  { name: 'Townsman', skin: '#dcb68c', hair: '#7a5a3a', style: 'short', top: '#5a7a8a', trim: '#aac0c8', pants: '#2a3238', hat: 'cap', hatc: '#34505a' },
+  sailor:{ name: 'Sailor', skin: '#d7ad84', hair: '#6a4a2a', style: 'short', top: '#e8e6dc', trim: '#2f4f8f', pants: '#2f4f8f', hat: 'sailor' },
+  mess:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'plume', hatc: '#6a4a2a' },
+};
+
+// Plays add their own hats / hand-held props here:  HATS.name = (R, s) => {...};  PROPS.name = (R, s) => {...}   (R(x, y, w, h, colour) in sprite pixels)
+const HATS = {}, PROPS = {};
+
+function shade(h, a) {
+  const n = parseInt(h.slice(1), 16);
+  const c = s => Math.max(0, Math.min(255, ((n >> s) & 255) + a));
+  return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1);
+}
+
+/* Draw one character on canvas context `c`.
+   a: { spec, x, y (feet), face (+1/-1), alpha, phase, walking, speaking, drawn, torch, lying, mode }
+   lights: array; torches push a glow into it. */
+function drawActor(c, a, t, lights) {
+  const s = a.spec;
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x * U, y * U, w * U, h * U); };
+  c.save(); c.globalAlpha = a.alpha * (s.ghost ? .55 : 1);
+  const sw = a.walking ? Math.sin(a.phase) : 0;
+  const talk = a.speaking && Math.sin(t * 11) > 0;
+  const bob = a.lying ? 0 : a.walking ? -Math.abs(Math.sin(a.phase)) * 2 : (a.speaking && Math.sin(t * 5) > .75 ? -2 : 0);
+  if (a.lying) {                                  // lying on the floor (or a bed): rotate the whole figure
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(a.x, a.y + 2, 46, 8, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x - 44 * a.face), Math.round(a.y - 14)); c.scale(a.face, 1); c.rotate(Math.PI / 2);
+  } else {
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(a.x, a.y, 8 * U, 2.2 * U, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x), Math.round(a.y + bob)); c.scale(a.face, 1);
+  }
+  if (s.cloak) { R(-6, -14, 12, 12, s.cloak); R(-6, -3, 12, 1, shade(s.cloak, -30)); }
+  if (s.robe) {
+    R(-6, -9, 12, 9, s.top); R(-6, -1, 12, 1, s.trim); R(-1, -9, 2, 8, shade(s.top, 25));
+    const f = sw > .3 ? 1 : 0; R(-3 + f, 0, 3, 1, '#1c1a1a'); R(1 - f, 0, 3, 1, '#1c1a1a');
+  } else {
+    const l = sw > .35 ? -1 : 0, r = sw < -.35 ? -1 : 0;
+    R(-4, -5 + l, 3, 4, s.pants); R(1, -5 + r, 3, 4, s.pants);
+    R(-4, -1 + l, 3, 1, '#1c1a1a'); R(1, -1 + r, 3, 1, '#1c1a1a');
+  }
+  R(-5, -14, 10, 9, s.top); R(-3, -14, 6, 1, s.trim); R(-5, -6, 10, 1, s.belt || s.trim);
+  if (s.sword && !a.drawn && !s.robe) R(-7, -9, 1, 6, '#6a5a44');            // scabbard
+  const ar = sw * 1.2 | 0;
+  const gesture = talk && a.mode !== 'window' && !a.torch && !a.drawn && !a.lying && !s.prop;
+  R(-7, -13 - ar, 2, 7, s.top); R(-7, -6 - ar, 2, 2, s.skin);
+  if (a.drawn)       { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -28, 1, 16, '#e6edf5'); R(6, -12, 3, 1, '#c8a02a'); R(7, -11, 1, 3, '#5a3b1f'); }
+  else if (a.torch)  { R(5, -13, 2, 5, s.top); R(5, -8, 2, 2, s.skin); R(7, -24, 1, 17, '#5a3b1f');
+                       const fl = 3 + (Math.random() * 2 | 0); R(6, -24 - fl, 3, fl + 1, '#ff8a1e'); R(7, -24 - fl + 1, 1, fl, '#ffe27a');
+                       if (!a.lying) lights.push({ x: a.x + 7 * U * a.face, y: a.y - 26 * U, r: 100, c: '255,170,70', a: .26 }); }
+  else if (PROPS[s.prop]) { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); PROPS[s.prop](R, s); }
+  else if (s.prop === 'trumpet') { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -20, 9, 2, '#e8c24a'); R(15, -23, 3, 8, '#f0d060'); }
+  else if (gesture)  { R(5, -18, 2, 6, s.top); R(5, -20, 2, 2, s.skin); }
+  else               { R(5, -13 + ar, 2, 7, s.top); R(5, -6 + ar, 2, 2, s.skin); }
+  // head
+  R(-5, -23, 10, 9, s.skin);
+  const hair = s.hair;
+  if (s.style === 'long') { R(-6, -22, 4, 14, hair); R(-5, -25, 10, 3, hair); R(-2, -23, 6, 1, hair); }
+  else if (s.style === 'bald') { R(-5, -24, 10, 1, hair); R(-5, -23, 2, 5, hair); }
+  else { R(-5, -25, 10, 3, hair); R(-5, -22, 3, 5, hair); }
+  if (s.beard) { if (s.goatee) { R(1, -17, 4, 1, s.beard); R(2, -15, 3, 3, s.beard); } else { R(1, -17, 4, 1, s.beard); R(-2, -15, 7, 4, s.beard); } }
+  R(0, -19, 1, 2, '#16121a'); R(3, -19, 1, 2, '#16121a'); R(5, -17, 1, 2, shade(s.skin, -28));
+  if (talk) R(2, -16, 2, 2, '#5e1f1f'); else if (!s.beard) R(2, -16, 2, 1, shade(s.skin, -45));
+  switch (s.hat) {
+    case 'cap':     R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'beret':   R(-6, -26, 12, 3, s.hatc); R(-4, -28, 8, 2, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'coif':    R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 12, s.hatc); R(-6, -22, 2, 1, shade(s.hatc, -20)); break;
+    case 'jester':  R(-6, -27, 12, 3, s.hatc); R(-8, -31, 3, 5, s.hatc); R(5, -31, 3, 5, '#f0c030'); R(-9, -33, 2, 2, '#ffe060'); R(7, -33, 2, 2, '#ffe060'); break;
+    case 'plume':   R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); R(-8, -32, 2, 7, '#f2f2f2'); R(-9, -33, 2, 3, '#dcdcdc'); break;
+    case 'senator': R(-6, -26, 12, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); break;
+    case 'corno':   R(-5, -27, 10, 4, s.hatc); R(-6, -24, 12, 1, '#e8c24a'); R(-8, -31, 4, 6, s.hatc); R(-9, -32, 2, 2, '#e8c24a'); R(-5, -27, 10, 1, '#d8584a'); break;
+    case 'helm':    R(-6, -28, 12, 5, '#8f98a8'); R(-6, -24, 12, 1, '#5d6676'); R(-1, -31, 2, 3, '#b8302b'); R(4, -23, 1, 4, '#8f98a8'); break;
+    case 'sailor':  R(-6, -27, 12, 3, '#2f4f8f'); R(-6, -24, 12, 1, '#f4f4f4'); break;
+    case 'crown':   R(-6, -27, 12, 3, '#e8c24a'); R(-6, -30, 3, 3, '#e8c24a'); R(-1, -31, 3, 4, '#e8c24a'); R(3, -30, 3, 3, '#e8c24a'); R(-1, -27, 2, 2, '#c8243a'); R(-6, -25, 12, 1, '#b8921e'); break;
+    case 'coronet': R(-6, -27, 12, 2, '#d8d8e4'); R(-6, -29, 2, 2, '#d8d8e4'); R(-1, -30, 2, 3, '#d8d8e4'); R(4, -29, 2, 2, '#d8d8e4'); R(-6, -25, 12, 1, '#9a9ab0'); break;
+    case 'mitre':   R(-6, -27, 12, 3, s.hatc); R(-5, -31, 10, 4, s.hatc); R(-3, -35, 6, 4, s.hatc); R(-1, -34, 2, 3, '#e8c24a'); R(-2, -33, 4, 1, '#e8c24a'); R(-6, -25, 12, 1, '#e8c24a'); break;
+    case 'hood':    R(-6, -27, 12, 4, s.hatc); R(-7, -24, 2, 8, s.hatc); R(5, -24, 2, 8, s.hatc); break;
+    case 'straw':   R(-8, -26, 16, 2, '#d8b860'); R(-5, -29, 10, 3, '#e6c878'); R(-5, -27, 10, 1, '#8a6a30'); break;
+    default: if (HATS[s.hat]) HATS[s.hat](R, s); break;
+    case 'veil':    R(-6, -26, 12, 3, s.hatc); R(-7, -23, 3, 15, s.hatc); R(4, -23, 3, 12, s.hatc); R(-4, -28, 8, 2, '#e8c24a'); break;
+  }
+  c.restore();
+}
+
+/* Macbeth's company, added to the shared roster (see ../sprites.js for the drawing code and the notation). */
+HATS.bonnet = (R, s) => { R(-6, -27, 12, 3, s.hatc); R(-7, -25, 14, 2, s.hatc); R(-1, -30, 3, 3, '#c8243a'); R(-6, -25, 12, 1, shade(s.hatc, -25)); };   // Highland bonnet with a toorie
+HATS.kerchief = (R, s) => { R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 9, s.hatc); R(4, -24, 3, 6, s.hatc); R(-4, -28, 8, 2, s.hatc); };                  // ragged head-cloth
+HATS.witch = (R, s) => { R(-8, -26, 16, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); R(-3, -33, 6, 4, s.hatc); R(-1, -36, 3, 3, s.hatc); };               // a crooked cone
+PROPS.bough = (R, s) => { R(6, -36, 2, 17, '#5a3a1c'); R(2, -42, 10, 7, '#2f7a3a'); R(0, -39, 5, 4, '#3f9a4a'); R(9, -40, 5, 4, '#256a30'); R(5, -45, 4, 4, '#3f9a4a'); };
+PROPS.tree = (R, s) => { R(6, -30, 2, 12, '#6a4a2a'); R(3, -35, 8, 6, '#3f9a4a'); R(1, -32, 4, 3, '#2f7a3a'); };
+PROPS.bloody = (R, s) => { R(6, -28, 1, 10, '#b8c0cc'); R(6, -28, 1, 3, '#a8141c'); R(5, -19, 3, 1, '#c8a02a'); };              // a bloody dagger
+
+Object.assign(CHARS, {
+  // ---- the Weird Sisters
+  w1:   { name: 'First Witch', short: 'Witch', skin: '#b4b89c', hair: '#8a8a86', style: 'long', robe: true, top: '#3a2f3a', trim: '#6a5a6a', belt: '#4a3a4a', hat: 'kerchief', hatc: '#2a2230' },
+  w2:   { name: 'Second Witch', short: 'Witch', skin: '#a8b498', hair: '#6a6a66', style: 'long', robe: true, top: '#2f3a34', trim: '#5a6a5a', belt: '#3a4a3a', hat: 'witch', hatc: '#1f2622' },
+  w3:   { name: 'Third Witch', short: 'Witch', skin: '#bcb8a0', hair: '#9a9a96', style: 'long', robe: true, top: '#3a2a2a', trim: '#6a4a4a', belt: '#4a3030', hat: 'hood', hatc: '#2a1c1c' },
+  hec:  { name: 'Hecate', skin: '#c8c0d4', hair: '#e8e8f0', style: 'long', robe: true, top: '#4a2a6a', trim: '#c8a8e8', belt: '#c8a8e8', hat: 'witch', hatc: '#2f1a4a' },
+  // ---- the royal house
+  dun:  { name: 'Duncan', skin: '#e4c8a8', hair: '#eeeeee', style: 'bald', beard: '#eeeeee', robe: true, top: '#e8e2d0', trim: '#c8243a', belt: '#e8c24a', hat: 'crown' },
+  mal:  { name: 'Malcolm', skin: '#ecd0b0', hair: '#9a5a2a', style: 'short', top: '#2f5f8f', trim: '#e8d27a', belt: '#e8d27a', pants: '#2a2f45', cloak: '#6a1f2a', sword: true },
+  malk: { name: 'King Malcolm', short: 'Malcolm', skin: '#ecd0b0', hair: '#9a5a2a', style: 'short', robe: true, top: '#2f5f8f', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  don:  { name: 'Donalbain', skin: '#ecd0b0', hair: '#c88a3a', style: 'short', top: '#4a7a4a', trim: '#e8d27a', pants: '#2a3a2a', cloak: '#3a5a3a', sword: true },
+  // ---- the thanes
+  mac:  { name: 'Macbeth', skin: '#e2bf9a', hair: '#4a2a16', style: 'short', beard: '#4a2a16', top: '#3a4a3a', trim: '#c8a24a', belt: '#c8a24a', pants: '#2a2a2a', cloak: '#6a1f2a', sword: true, hat: 'bonnet', hatc: '#2a3a2a' },
+  mack: { name: 'King Macbeth', short: 'Macbeth', skin: '#dcb792', hair: '#3a2214', style: 'short', beard: '#3a2214', robe: true, top: '#4a1620', trim: '#e8c24a', belt: '#e8c24a', cloak: '#2a0f16', hat: 'crown', sword: true },
+  macb: { name: 'Macbeth', skin: '#dcb792', hair: '#3a2214', style: 'short', beard: '#3a2214', top: '#3a4a3a', trim: '#c8a24a', belt: '#c8a24a', pants: '#2a2a2a', cloak: '#6a1f2a', hat: 'bonnet', hatc: '#2a3a2a' },
+  ban:  { name: 'Banquo', skin: '#dcb68c', hair: '#3a2a1c', style: 'short', beard: '#3a2a1c', top: '#6a5a3a', trim: '#c8b060', belt: '#c8b060', pants: '#2a2a22', cloak: '#3a4a3a', sword: true, hat: 'bonnet', hatc: '#4a3a24' },
+  banG: { name: 'Ghost of Banquo', short: 'Banquo', skin: '#cfd4d8', hair: '#4a4a52', style: 'short', beard: '#4a4a52', top: '#8a8a7a', trim: '#a8a888', belt: '#a8a888', pants: '#4a4a46', cloak: '#5a6a6a', ghost: true, hat: 'bonnet', hatc: '#5a5a50' },
+  fle:  { name: 'Fleance', skin: '#ecd0b0', hair: '#7a4a22', style: 'short', top: '#7a6a4a', trim: '#c8b060', pants: '#3a3022', hat: 'cap', hatc: '#4a3a24', sword: true },
+  mcd:  { name: 'Macduff', skin: '#d8b48c', hair: '#8a3a1a', style: 'short', beard: '#8a3a1a', top: '#8a4a2a', trim: '#d8b060', belt: '#d8b060', pants: '#3a2a20', cloak: '#3a2a1c', sword: true, hat: 'bonnet', hatc: '#5a3a24' },
+  len:  { name: 'Lennox', skin: '#e2c09c', hair: '#5a4a3a', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', cloak: '#2a4a64', sword: true },
+  ross: { name: 'Ross', skin: '#ecd0b0', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#2f2a30', cloak: '#4a2434', sword: true },
+  ang:  { name: 'Angus', skin: '#dcb68c', hair: '#c8b078', style: 'short', beard: '#c8b078', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', cloak: '#3a5a2a', sword: true },
+  cai:  { name: 'Caithness', skin: '#e2bf9a', hair: '#5a3a22', style: 'short', beard: '#5a3a22', goatee: true, top: '#5a4a8a', trim: '#d8c070', pants: '#2a2644', cloak: '#3a2f5a', sword: true },
+  men:  { name: 'Menteith', skin: '#d8b48c', hair: '#2a2018', style: 'short', top: '#2f7a7a', trim: '#d8c070', pants: '#1f3a3a', cloak: '#1f5a5a', sword: true },
+  siw:  { name: 'Old Siward', short: 'Siward', skin: '#dcc09c', hair: '#e8e8ee', style: 'bald', beard: '#e8e8ee', top: '#8f98a8', trim: '#c8c8d8', belt: '#5a4a3a', pants: '#3a3f52', cloak: '#3a2a2a', hat: 'helm', sword: true },
+  ysi:  { name: 'Young Siward', skin: '#ecd0b0', hair: '#b8903a', style: 'short', top: '#8f98a8', trim: '#c8c8d8', belt: '#5a4a3a', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', sword: true },
+  // ---- the ladies
+  lm:   { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#f0d3b8', hair: '#2a1a14', style: 'long', robe: true, top: '#6a1f3a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#3a1a28' },
+  lmq:  { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#f0d3b8', hair: '#2a1a14', style: 'long', robe: true, top: '#2a1a4a', trim: '#e8c24a', belt: '#e8c24a', hat: 'coronet' },
+  lmn:  { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#eadccf', hair: '#2a1a14', style: 'long', robe: true, top: '#ece8e0', trim: '#c8c4bc', belt: '#c8c4bc' },
+  lmd:  { name: 'Lady Macduff', short: 'Lady Macduff', skin: '#f0d3b8', hair: '#8a5a2a', style: 'long', robe: true, top: '#4a6a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  son:  { name: 'Macduff\u2019s Son', short: 'Son', skin: '#f0d3b8', hair: '#8a3a1a', style: 'short', top: '#4a6a9a', trim: '#e0c080', pants: '#3a2a20', hat: 'cap', hatc: '#3a4a6a' },
+  gw:   { name: 'Waiting-Gentlewoman', short: 'Gentlewoman', skin: '#ecd0b0', hair: '#4a2a1a', style: 'long', robe: true, top: '#6a7a8a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  // ---- the rest
+  capt: { name: 'Bleeding Captain', short: 'Captain', skin: '#d8b48c', hair: '#4a3020', style: 'short', beard: '#4a3020', top: '#7a5a4a', trim: '#a82a2a', belt: '#a82a2a', pants: '#3a2a20', hat: 'helm', sword: true },
+  sey:  { name: 'Seyton', skin: '#d0aa84', hair: '#1a1410', style: 'short', top: '#3a3a44', trim: '#8a8a9a', pants: '#22222c', cloak: '#2a2a34', sword: true },
+  doc:  { name: 'Doctor', skin: '#e0c4a4', hair: '#c8c8d0', style: 'bald', beard: '#c8c8d0', robe: true, top: '#2a2a32', trim: '#8a8a9a', belt: '#6a6a74', hat: 'cap', hatc: '#1c1c24' },
+  por:  { name: 'Porter', skin: '#d8a888', hair: '#8a4a2a', style: 'short', beard: '#8a4a2a', top: '#8a6a4a', trim: '#6a4a2a', belt: '#5a3a1c', pants: '#4a3a2a', hat: 'cap', hatc: '#6a4a2a' },
+  old:  { name: 'Old Man', skin: '#dcc09c', hair: '#e8e8e8', style: 'bald', beard: '#e8e8e8', robe: true, top: '#6a5a4a', trim: '#9a8a6a', belt: '#7a6a4a', hat: 'hood', hatc: '#4a3a2a' },
+  msg:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'cap', hatc: '#6a4a2a' },
+  mur1: { name: 'First Murderer', short: 'Murderer', skin: '#cda57a', hair: '#1a1410', style: 'short', beard: '#1a1410', top: '#3a2a24', trim: '#6a4a3a', pants: '#1f1a18', cloak: '#2a1c18', hat: 'hood', hatc: '#241a16', sword: true },
+  mur2: { name: 'Second Murderer', short: 'Murderer', skin: '#d0aa84', hair: '#3a2a1c', style: 'short', top: '#34383a', trim: '#5a6a6a', pants: '#1c2224', cloak: '#222a2c', hat: 'cap', hatc: '#1c2224', sword: true },
+  mur3: { name: 'Third Murderer', short: 'Murderer', skin: '#c8a07a', hair: '#2a2018', style: 'short', beard: '#2a2018', goatee: true, top: '#3a2a34', trim: '#6a4a5a', pants: '#221a20', cloak: '#2a1c26', sword: true },
+  app:  { name: 'Apparition', skin: '#aab0b8', hair: '#6a6a72', style: 'bald', top: '#8f98a8', trim: '#c8c8d8', pants: '#6a7080', hat: 'helm', ghost: true },
+  // ---- the apparitions and the kings (all see-through)
+  app1: { name: 'Armed Head', short: 'Apparition', skin: '#aab0b8', hair: '#6a6a72', style: 'bald', top: '#8f98a8', trim: '#c8c8d8', pants: '#6a7080', hat: 'helm', ghost: true },
+  app2: { name: 'Bloody Child', short: 'Apparition', skin: '#d8b8a8', hair: '#8a5a2a', style: 'short', top: '#a82a2a', trim: '#7a1a1a', pants: '#8a2a2a', ghost: true },
+  app3: { name: 'Crowned Child', short: 'Apparition', skin: '#e8d8c8', hair: '#c8a85a', style: 'short', top: '#e8e2d0', trim: '#e8c24a', pants: '#cfc8b8', hat: 'crown', prop: 'tree', ghost: true },
+  kg1:  { name: 'A King', skin: '#c8ccd0', hair: '#5a5a62', style: 'short', beard: '#5a5a62', robe: true, top: '#6a5a8a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  kg2:  { name: 'A King', skin: '#c8ccd0', hair: '#8a8a92', style: 'bald', beard: '#8a8a92', robe: true, top: '#8a4a4a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  kg3:  { name: 'A King', skin: '#c8ccd0', hair: '#3a3a42', style: 'short', robe: true, top: '#4a7a6a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  // ---- crowd
+  lrd1: { name: 'Lord', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#5a4a7a', trim: '#d8c070', pants: '#2f2a44', cloak: '#3a2f5a', sword: true },
+  lrd2: { name: 'Lord', skin: '#d6b08a', hair: '#1f1812', style: 'short', beard: '#1f1812', top: '#4a6a5a', trim: '#d8c070', pants: '#243a30', cloak: '#2a4a3a', sword: true },
+  lrd3: { name: 'Lord', skin: '#e6c7a2', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a5a3a', trim: '#d8c070', pants: '#3a2a1c', cloak: '#4a3a24', sword: true },
+  sol1: { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', sword: true },
+  sol2: { name: 'Soldier', skin: '#d6b08a', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a4a6a', hat: 'helm', sword: true },
+  sol3: { name: 'Soldier', skin: '#dcb68c', hair: '#6a4a2a', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#3a5a3a', hat: 'helm', sword: true },
+  sol1b: { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', prop: 'bough' },
+  sol2b: { name: 'Soldier', skin: '#d6b08a', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a4a6a', hat: 'helm', prop: 'bough' },
+  sol3b: { name: 'Soldier', skin: '#dcb68c', hair: '#6a4a2a', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#3a5a3a', hat: 'helm', prop: 'bough' },
+});
+
+
+// who the script calls a speaker -> sprite id ('*' = the whole company)
+const SPEAKER = PLAY.speaker || { Roderigo: 'rod', Iago: 'iago', Brabantio: 'bra', Othello: 'oth', Cassio: 'cas', Desdemona: 'des',
+  Duke: 'duke', 'Duke Senator': 'duke', 'First Senator': 'sen1', 'Second Senator': 'sen2', 'First Officer': 'off1',
+  Sailor: 'sailor', Messenger: 'mess', Montano: 'mon', Emilia: 'emi', Bianca: 'bia', Gratiano: 'gra', Lodovico: 'lod',
+  Clown: 'clown', Herald: 'herald', 'First Gentleman': 'gen1', 'Second Gentleman': 'gen2', 'Third Gentleman': 'gen3',
+  'Fourth Gentleman': 'gen4', 'Second Gentlemen': 'gen2', Gentlemen: 'gen1', 'First Musician': 'mus1', All: '*' };
+const SPEAKER_LABEL = PLAY.speakerLabel || { 'Duke Senator': 'Duke & Senator', 'Second Gentlemen': 'Second Gentleman' };
+const ROLE_KEY = PLAY.roleKey || { Duke: 'Duke of Venice' };   // speaker -> Dramatis Personae entry
+const DP_KEY = PLAY.dpKey || { oth: 'Othello', des: 'Desdemona', iago: 'Iago', rod: 'Roderigo', bra: 'Brabantio', cas: 'Cassio', duke: 'Duke of Venice',
+  emi: 'Emilia', mon: 'Montano', bia: 'Bianca', gra: 'Gratiano', lod: 'Lodovico', clown: 'Clown' };
+
+/* ================================================================ helpers */
+const $ = id => document.getElementById(id);
+const cv = $('cv'); const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const roman = n => ['', 'I', 'II', 'III', 'IV', 'V'][+n] || n;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mkCanvas() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+
+/* ================================================================ backdrops */
+function sky(c, r, mx, my) {
+  const g = c.createLinearGradient(0, 0, 0, 372);
+  g.addColorStop(0, '#060919'); g.addColorStop(.6, '#161d4a'); g.addColorStop(1, '#2d3668');
+  c.fillStyle = g; c.fillRect(0, 0, W, 372);
+  for (let i = 0; i < 110; i++) { c.fillStyle = `rgba(255,255,240,${.25 + r() * .6})`; const s = r() < .15 ? 2 : 1; c.fillRect(r() * W | 0, r() * 230 | 0, s, s); }
+  const g2 = c.createRadialGradient(mx, my, 6, mx, my, 120);
+  g2.addColorStop(0, 'rgba(240,235,200,.35)'); g2.addColorStop(1, 'rgba(240,235,200,0)');
+  c.fillStyle = g2; c.fillRect(mx - 120, my - 120, 240, 240);
+  c.fillStyle = '#f4eed0'; c.beginPath(); c.arc(mx, my, 30, 0, 7); c.fill();
+  c.fillStyle = 'rgba(180,170,130,.45)'; c.beginPath(); c.arc(mx - 9, my - 6, 6, 0, 7); c.arc(mx + 10, my + 8, 4, 0, 7); c.fill();
+}
+function daySky(c, r, sx, sy) {
+  const g = c.createLinearGradient(0, 0, 0, 372); g.addColorStop(0, '#5aa6e6'); g.addColorStop(1, '#d4ebf6');
+  c.fillStyle = g; c.fillRect(0, 0, W, 372);
+  const s = c.createRadialGradient(sx, sy, 4, sx, sy, 150); s.addColorStop(0, 'rgba(255,250,210,.9)'); s.addColorStop(1, 'rgba(255,250,210,0)');
+  c.fillStyle = s; c.fillRect(sx - 150, sy - 150, 300, 300); c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(sx, sy, 26, 0, 7); c.fill();
+  for (let i = 0; i < 7; i++) { const x = r() * W, y = 30 + r() * 130; c.fillStyle = 'rgba(255,255,255,.75)';
+    for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 26, y + (k % 2) * 6, 34, 12, 0, 0, 7); c.fill(); } }
+}
+function skyline(c, r, x0, x1, base) {
+  c.fillStyle = '#10163a';
+  for (let x = x0; x < x1; x += 34) { const h = 30 + r() * 80; c.fillRect(x, base - h, 32, h + 40); }
+  c.fillRect(x0 + 90, base - 190, 32, 230);                           // campanile
+  c.beginPath(); c.moveTo(x0 + 82, base - 190); c.lineTo(x0 + 130, base - 190); c.lineTo(x0 + 106, base - 230); c.fill();
+  c.beginPath(); c.arc(x0 + 320, base, 56, Math.PI, 0); c.fill();     // dome
+  c.fillRect(x0 + 316, base - 78, 8, 22);
+}
+function houseRow(c, r, x0, x1, base, pal) {
+  let x = x0;
+  while (x < x1) {
+    const w = 90 + r() * 50 | 0, h = 120 + r() * 60 | 0, col = pal[r() * pal.length | 0];
+    c.fillStyle = col; c.fillRect(x, base - h, w, h);
+    c.fillStyle = shade(col, -28); c.fillRect(x, base - h, w, 8);
+    for (let wy = base - h + 26; wy < base - 20; wy += 38)
+      for (let wx = x + 14; wx < x + w - 20; wx += 30) {
+        const lit = r() < .4;
+        c.fillStyle = lit ? '#f0bd55' : '#161933'; c.fillRect(wx, wy, 14, 22);
+        c.fillStyle = shade(col, -45); c.fillRect(wx + 6, wy, 2, 22); c.fillRect(wx, wy + 10, 14, 2);
+      }
+    x += w + 3;
+  }
+}
+function canal(c, r, x0, x1, y0, y1, mx) {
+  const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#1b2b62'); g.addColorStop(1, '#0c1438');
+  c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(230,225,190,${.08 + r() * .22})`; c.fillRect(mx - 14 + r() * 28 | 0, y0 + 2 + r() * (y1 - y0 - 4) | 0, 6 + r() * 14 | 0, 2); }
+  c.fillStyle = '#4a4860'; c.fillRect(x0, y1 - 4, x1 - x0, 6);
+}
+function cobbles(c, r, y0, top, bot, tone) {
+  const g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, top || '#34334a'); g.addColorStop(1, bot || '#1b1a2a');
+  c.fillStyle = g; c.fillRect(0, y0, W, H - y0);
+  const t = tone || [70, 68, 90]; let y = y0, row = 0;
+  while (y < H) {
+    const h = 12 + (y - y0) * .11; let x = -(row % 2) * 20 - r() * 20;
+    while (x < W) { const w = 30 + r() * 26; c.fillStyle = `rgba(${t[0] + r() * 30 | 0},${t[1] + r() * 30 | 0},${t[2] + r() * 30 | 0},.35)`;
+      c.fillRect(x + 1, y + 1, w - 2, h - 2); x += w; }
+    y += h; row++;
+  }
+}
+function windowBlock(c, x, y, w, h, lit) {
+  c.fillStyle = '#d8c79e'; c.fillRect(x - w / 2 - 8, y - h / 2 - 8, w + 16, h + 16);
+  c.fillStyle = lit ? '#f6c960' : '#171a3a'; c.fillRect(x - w / 2, y - h / 2, w, h);
+  c.fillStyle = '#7a5a30'; c.fillRect(x - 2, y - h / 2, 4, h); c.fillRect(x - w / 2, y - 2, w, 4);
+}
+function archDoor(c, cx, base, w, h, col) {
+  c.fillStyle = '#9a8a8c'; c.fillRect(cx - w / 2 - 8, base - h - w / 2 - 8, w + 16, h + w / 2 + 8);
+  c.fillStyle = col; c.fillRect(cx - w / 2, base - h, w, h);
+  c.beginPath(); c.arc(cx, base - h, w / 2, Math.PI, 0); c.fill();
+  c.fillStyle = shade(col, 30); c.fillRect(cx - 2, base - h - w / 2, 4, h + w / 2);
+  c.fillStyle = '#c8a850'; for (let i = 0; i < 5; i++) { c.fillRect(cx - w / 2 + 6, base - h + 10 + i * 16, 3, 3); c.fillRect(cx + w / 2 - 9, base - h + 10 + i * 16, 3, 3); }
+  c.fillStyle = '#8a7a8c'; c.fillRect(cx - w / 2 - 12, base - 6, w + 24, 8);
+}
+function lantern(c, x, y) { c.fillStyle = '#2a2430'; c.fillRect(x - 1, y - 22, 2, 14); c.fillStyle = '#ffd37a'; c.fillRect(x - 5, y - 8, 10, 14); c.fillStyle = '#2a2430'; c.fillRect(x - 6, y - 10, 12, 3); c.fillRect(x - 6, y + 5, 12, 3); }
+function ship(c, x, y, s, col) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - 62 * s, y - 4 * s); c.lineTo(x + 72 * s, y); c.lineTo(x + 50 * s, y + 22 * s); c.lineTo(x - 46 * s, y + 22 * s); c.fill();
+  c.fillRect(x - 2 * s, y - 100 * s, 4 * s, 100 * s); c.fillRect(x - 40 * s, y - 70 * s, 3 * s, 70 * s);
+  c.fillStyle = '#d8cfb8'; c.beginPath(); c.moveTo(x + 4 * s, y - 96 * s); c.lineTo(x + 46 * s, y - 80 * s); c.lineTo(x + 40 * s, y - 28 * s); c.lineTo(x + 4 * s, y - 24 * s); c.fill();
+  c.beginPath(); c.moveTo(x - 36 * s, y - 66 * s); c.lineTo(x - 8 * s, y - 58 * s); c.lineTo(x - 10 * s, y - 24 * s); c.lineTo(x - 36 * s, y - 22 * s); c.fill();
+}
+function stoneWall(c, x, y, w, h, col, lines) {
+  c.fillStyle = col; c.fillRect(x, y, w, h); c.fillStyle = lines || 'rgba(0,0,0,.16)';
+  for (let yy = y + 22, row = 0; yy < y + h; yy += 22, row++) { c.fillRect(x, yy, w, 2); for (let xx = x + (row % 2) * 30; xx < x + w; xx += 60) c.fillRect(xx, yy - 22, 2, 22); }
+}
+function battlements(c, x, y, w, col) { c.fillStyle = col; for (let xx = x; xx < x + w; xx += 36) c.fillRect(xx, y - 18, 22, 18); }
+function palm(c, x, base, h) {
+  c.fillStyle = '#6a4a2a'; c.beginPath(); c.moveTo(x - 6, base); c.quadraticCurveTo(x + 14, base - h / 2, x + 4, base - h); c.lineTo(x + 12, base - h); c.quadraticCurveTo(x + 26, base - h / 2, x + 8, base); c.fill();
+  c.fillStyle = '#2f7a3a';
+  for (const a of [-2.6, -2.0, -1.4, -.8, -.2, .4]) { c.beginPath(); c.moveTo(x + 8, base - h); c.quadraticCurveTo(x + 8 + Math.cos(a) * 40, base - h + Math.sin(a) * 40 - 10, x + 8 + Math.cos(a) * 78, base - h + Math.sin(a) * 50 + 18); c.quadraticCurveTo(x + 8 + Math.cos(a) * 40, base - h + Math.sin(a) * 40 + 6, x + 8, base - h + 4); c.fill(); }
+}
+
+// Standing places. Principals use `front` (two rows); crowd characters use `back`, along the sides.
+const FRONT = [[240, 455], [320, 455], [400, 455], [480, 455], [560, 455], [640, 455], [720, 455],
+               [280, 492], [360, 492], [440, 492], [520, 492], [600, 492], [680, 492]];
+const BACK = { L: [[100, 430], [175, 462], [100, 494], [175, 512]], R: [[860, 430], [785, 462], [860, 494], [785, 512]] };
+
+const BACKDROPS = {
+  street1() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(7);
+    sky(c, r, 150, 78); skyline(c, r, 30, 640, 330);
+    houseRow(c, r, -10, 640, 344, ['#3a3148', '#4a3b4e', '#33384f', '#463a3a']);
+    canal(c, r, 0, 630, 340, 372, 160);
+    c.fillStyle = '#7b5642'; c.fillRect(630, 40, 330, 332);                      // Brabantio's house
+    c.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 62; y < 372; y += 24) c.fillRect(630, y, 330, 2);
+    c.fillStyle = '#a08566'; c.fillRect(622, 32, 346, 14);
+    windowBlock(c, 735, 140, 84, 96, true);
+    c.fillStyle = '#3d5a3a'; c.fillRect(735 - 42 - 8 - 26, 140 - 56, 24, 112); c.fillRect(735 + 42 + 10, 140 - 56, 24, 112);
+    windowBlock(c, 880, 140, 40, 70, false); windowBlock(c, 670, 140, 40, 70, false);
+    windowBlock(c, 690, 300, 44, 56, false); windowBlock(c, 760, 300, 44, 56, false);
+    archDoor(c, 880, 372, 56, 86, '#4a2c1a'); lantern(c, 826, 318);
+    cobbles(c, r, 372);
+    const fg = mkCanvas(), f = fg.getContext('2d');                               // window sill, over the actor in the window
+    f.fillStyle = '#b39a76'; f.fillRect(735 - 56, 140 + 48 - 2, 112, 12);
+    f.fillStyle = '#8c7556'; f.fillRect(735 - 56, 140 + 58, 112, 4);
+    for (let x = -50; x <= 50; x += 20) { f.fillStyle = '#c8b290'; f.fillRect(735 + x - 2, 140 + 40, 4, 8); }
+    return { bg, layers: [{ y: 232, img: fg }], door: { x: 880, y: 372 }, win: { x: 735, y: 140, w: 84, h: 96 },
+      night: .28, lights: [{ x: 735, y: 150, r: 170, c: '255,205,100', a: .4 }, { x: 826, y: 320, r: 150, c: '255,190,90', a: .35 }] };
+  },
+
+  street2() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(23);
+    sky(c, r, 820, 76); skyline(c, r, 300, 960, 330);
+    houseRow(c, r, 300, 700, 340, ['#3a3f58', '#463a4a', '#2f3a4a']);
+    canal(c, r, 300, 700, 330, 372, 520);
+    c.fillStyle = '#5c5a70'; c.fillRect(330, 262, 350, 74);                       // bridge
+    c.fillStyle = '#74728a'; c.fillRect(322, 250, 366, 14);
+    for (let x = 330; x < 680; x += 22) { c.fillStyle = '#74728a'; c.fillRect(x, 236, 8, 16); }
+    c.fillRect(322, 234, 366, 5);
+    const g = c.createLinearGradient(0, 290, 0, 336); g.addColorStop(0, '#0e1540'); g.addColorStop(1, '#1b2b62');
+    c.fillStyle = g; c.beginPath(); c.ellipse(505, 337, 104, 56, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#5a4468'; c.fillRect(0, 20, 330, 352);                         // left block with a door
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 44; y < 372; y += 24) c.fillRect(0, y, 330, 2);
+    c.fillStyle = '#7a6288'; c.fillRect(0, 12, 340, 14);
+    for (const x of [60, 130, 200]) { windowBlock(c, x, 110, 40, 62, x !== 130); windowBlock(c, x, 230, 40, 62, x === 60); }
+    archDoor(c, 270, 372, 56, 86, '#3e2a3a'); lantern(c, 218, 290);
+    c.fillStyle = '#4b5a6e'; c.fillRect(690, 40, 270, 332);                       // right block with an archway
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 64; y < 372; y += 24) c.fillRect(690, y, 270, 2);
+    c.fillStyle = '#6a7a90'; c.fillRect(682, 32, 286, 14);
+    windowBlock(c, 740, 130, 40, 62, true); windowBlock(c, 900, 130, 40, 62, false); windowBlock(c, 740, 250, 40, 62, false);
+    c.fillStyle = '#0a0d24'; c.fillRect(820, 262, 60, 110); c.beginPath(); c.arc(850, 262, 30, Math.PI, 0); c.fill();
+    lantern(c, 704, 300);
+    cobbles(c, r, 372);
+    return { bg, layers: [], door: { x: 270, y: 372 }, night: .28,
+      lights: [{ x: 218, y: 296, r: 150, c: '255,190,90', a: .35 }, { x: 704, y: 306, r: 150, c: '255,190,90', a: .35 }, { x: 740, y: 140, r: 120, c: '255,200,100', a: .3 }] };
+  },
+
+  chamber() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(5);
+    c.fillStyle = '#5b4a3f'; c.fillRect(0, 0, W, 300);
+    c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 36; y < 220; y += 36) c.fillRect(0, y, W, 2);
+    for (let row = 0; row < 6; row++) for (let x = (row % 2) * 40; x < W; x += 80) c.fillRect(x, 36 + row * 36 - 36, 2, 36);
+    c.fillStyle = '#3e2a20'; c.fillRect(0, 214, W, 86);
+    c.fillStyle = '#4e3626'; for (let x = 12; x < W; x += 92) c.fillRect(x, 224, 76, 66);
+    c.fillStyle = '#7a5a36'; c.fillRect(0, 210, W, 6);
+    for (const x of [130, 290, 670, 830]) {
+      c.fillStyle = '#8a7a6a'; c.fillRect(x - 40, 28, 80, 150); c.beginPath(); c.arc(x, 28, 40, Math.PI, 0); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, '#0b1240'); g.addColorStop(1, '#222c64');
+      c.fillStyle = g; c.fillRect(x - 32, 30, 64, 142); c.beginPath(); c.arc(x, 30, 32, Math.PI, 0); c.fill();
+      c.fillStyle = '#8a7a6a'; c.fillRect(x - 2, 0, 4, 172); c.fillRect(x - 32, 100, 64, 4);
+      c.fillStyle = 'rgba(255,255,230,.7)'; for (let i = 0; i < 6; i++) c.fillRect(x - 28 + r() * 56 | 0, 20 + r() * 140 | 0, 2, 2);
+    }
+    c.fillStyle = '#7a1f2a'; c.fillRect(430, 8, 100, 190); c.beginPath(); c.moveTo(430, 198); c.lineTo(480, 170); c.lineTo(530, 198); c.fill();
+    c.strokeStyle = '#e8c24a'; c.lineWidth = 4; c.strokeRect(436, 14, 88, 176);
+    c.fillStyle = '#e8c24a'; c.beginPath(); c.moveTo(480, 60); c.lineTo(504, 100); c.lineTo(480, 140); c.lineTo(456, 100); c.fill();
+    c.fillStyle = '#7a1f2a'; c.beginPath(); c.moveTo(480, 76); c.lineTo(493, 100); c.lineTo(480, 124); c.lineTo(467, 100); c.fill();
+    for (const x of [0, 920]) { c.fillStyle = '#8a7a6a'; c.fillRect(x, 0, 40, 300); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 28, 0, 12, 300); c.fillStyle = '#a89886'; c.fillRect(x - 4, 0, 48, 14); c.fillRect(x - 4, 286, 48, 14); }
+    for (const [x, d] of [[40, 1], [880, -1]]) { c.fillStyle = '#7a1f2a'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + d * 46, 0); c.lineTo(x + d * 18, 130); c.lineTo(x, 300); c.fill(); }
+    const rows = [300, 322, 348, 378, 412, 452, 500, 540];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const y0 = rows[i], y1 = rows[i + 1], tw = 50 + i * 12;
+      for (let x = -((i * 17) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 17) % tw) / tw | 0) + i) % 2 ? '#bfae92' : '#6e5a46'; c.fillRect(x, y0, tw, y1 - y0); }
+    }
+    c.fillStyle = 'rgba(20,8,0,.22)'; c.fillRect(0, 300, W, 240);
+    const vg = c.createLinearGradient(0, 300, 0, 340); vg.addColorStop(0, 'rgba(0,0,0,.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, 300, W, 40);
+    c.fillStyle = '#5a4a3a'; c.fillRect(380, 270, 200, 54);
+    c.fillStyle = '#7a1f2a'; c.fillRect(380, 268, 200, 30);
+    c.fillStyle = '#8a7a66'; c.fillRect(390, 322, 180, 8); c.fillStyle = '#76664f'; c.fillRect(400, 330, 160, 8);
+    const tb = mkCanvas(), t = tb.getContext('2d');
+    t.fillStyle = '#3a2418'; t.beginPath(); t.moveTo(322, 262); t.lineTo(638, 262); t.lineTo(668, 290); t.lineTo(292, 290); t.fill();
+    t.fillStyle = '#2f5a3a'; t.beginPath(); t.moveTo(330, 266); t.lineTo(630, 266); t.lineTo(654, 286); t.lineTo(306, 286); t.fill();
+    t.fillStyle = '#3b2a6a'; t.fillRect(292, 290, 376, 46);
+    t.fillStyle = '#e8c24a'; t.fillRect(292, 290, 376, 3); t.fillRect(292, 333, 376, 3);
+    t.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 306; x < 660; x += 26) t.fillRect(x, 293, 2, 40);
+    t.fillStyle = '#f0ecd8'; t.fillRect(430, 270, 28, 10); t.fillRect(498, 272, 24, 9); t.fillStyle = '#c8c4b0'; t.fillRect(436, 272, 14, 2);
+    for (const x of [352, 608]) { t.fillStyle = '#c8a02a'; t.fillRect(x - 2, 252, 4, 18); t.fillRect(x - 6, 268, 12, 3); t.fillStyle = '#fff3c0'; t.fillRect(x - 1, 244, 2, 8); t.fillStyle = '#ffb02a'; t.fillRect(x - 1, 241, 2, 4); }
+    return { bg, layers: [{ y: 330, img: tb }], door: { x: 30, y: 420 }, night: 0, warm: .12,
+      lights: [{ x: 352, y: 250, r: 150, c: '255,190,90', a: .35 }, { x: 608, y: 250, r: 150, c: '255,190,90', a: .35 }, { x: 480, y: 120, r: 220, c: '255,200,120', a: .15 }] };
+  },
+
+  harbor() {                           // Cyprus quay, just after the storm
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(31);
+    const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#141c38'); g.addColorStop(.55, '#3d4768'); g.addColorStop(1, '#d08a5a');
+    c.fillStyle = g; c.fillRect(0, 0, W, 260);
+    for (let i = 0; i < 16; i++) { c.fillStyle = `rgba(${20 + r() * 20 | 0},${24 + r() * 20 | 0},${46 + r() * 20 | 0},.55)`; c.beginPath(); c.ellipse(r() * W, 24 + r() * 140, 90 + r() * 120, 14 + r() * 20, 0, 0, 7); c.fill(); }
+    const sun = c.createRadialGradient(660, 255, 4, 660, 255, 230); sun.addColorStop(0, 'rgba(255,190,110,.55)'); sun.addColorStop(1, 'rgba(255,190,110,0)');
+    c.fillStyle = sun; c.fillRect(400, 60, 520, 260);
+    const sg = c.createLinearGradient(0, 252, 0, 372); sg.addColorStop(0, '#4a5a80'); sg.addColorStop(1, '#0e1a3a'); c.fillStyle = sg; c.fillRect(0, 252, W, 120);
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.05 + r() * .14})`; c.fillRect(r() * W | 0, 256 + r() * 110 | 0, 10 + r() * 30 | 0, 2); }
+    for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,200,130,${.1 + r() * .25})`; c.fillRect(640 + (r() - .5) * 70 | 0, 258 + r() * 100 | 0, 8 + r() * 22 | 0, 2); }
+    ship(c, 190, 268, .8, '#241c2c'); ship(c, 360, 262, .55, '#2a2234'); ship(c, 770, 292, 1.2, '#1c1626');
+    stoneWall(c, 0, 130, 130, 242, '#6a6072'); battlements(c, 0, 130, 130, '#6a6072');   // fort
+    c.fillStyle = '#12101a'; c.fillRect(54, 190, 8, 26); c.fillRect(54, 260, 8, 26);
+    c.fillStyle = '#4c4458'; c.fillRect(130, 330, 170, 42); battlements(c, 130, 330, 170, '#4c4458');
+    cobbles(c, r, 372, '#5e5850', '#2e2a26', [80, 76, 68]);
+    c.fillStyle = '#2a2622'; c.fillRect(0, 366, W, 8);
+    for (const x of [120, 460, 820]) { c.fillStyle = '#3a342c'; c.fillRect(x, 378, 14, 12); c.fillStyle = '#5a5248'; c.fillRect(x - 2, 376, 18, 4); }
+    return { bg, layers: [], night: .12, warm: .05, lights: [{ x: 660, y: 270, r: 200, c: '255,170,90', a: .2 }] };
+  },
+
+  cyprusStreet() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(41);
+    daySky(c, r, 780, 70);
+    c.fillStyle = '#c9d8e0'; for (let x = 300; x < 700; x += 44) c.fillRect(x, 270 - r() * 40, 40, 110);     // far town
+    c.fillStyle = '#1f66a8'; c.fillRect(300, 330, 400, 42);                                                  // sliver of sea
+    const pal = ['#efe6d4', '#e6d8bf', '#f4efe4'];
+    for (const [x0, x1] of [[0, 330], [640, 960]]) {
+      let x = x0; while (x < x1) { const w = 100 + r() * 40 | 0, h = 170 + r() * 90 | 0, col = pal[r() * 3 | 0];
+        c.fillStyle = col; c.fillRect(x, 372 - h, w, h); c.fillStyle = '#b4573a'; c.fillRect(x - 4, 372 - h - 10, w + 8, 12);
+        for (let wy = 372 - h + 30; wy < 330; wy += 56) for (let wx = x + 16; wx < x + w - 24; wx += 36) { c.fillStyle = '#3a4a6a'; c.fillRect(wx, wy, 18, 28); c.fillStyle = '#3f86c8'; c.fillRect(wx - 6, wy, 5, 28); c.fillRect(wx + 19, wy, 5, 28); }
+        x += w; }
+    }
+    archDoor(c, 170, 372, 56, 86, '#6a4a2a'); archDoor(c, 800, 372, 56, 86, '#6a4a2a');
+    palm(c, 430, 372, 150); palm(c, 560, 372, 120);
+    cobbles(c, r, 372, '#cdb98e', '#9c8a64', [150, 130, 100]);
+    return { bg, layers: [], night: 0, warm: .03, lights: [] };
+  },
+
+  castleFront() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(53);
+    daySky(c, r, 140, 80);
+    stoneWall(c, 0, 90, W, 282, '#a29a8c'); battlements(c, 0, 90, W, '#a29a8c');
+    for (const x of [40, 760]) { stoneWall(c, x, 30, 160, 342, '#b0a898'); battlements(c, x, 30, 160, '#b0a898'); c.fillStyle = '#26222c'; c.fillRect(x + 72, 96, 16, 44); c.fillRect(x + 72, 200, 16, 44); }
+    c.fillStyle = '#12101a'; c.fillRect(400, 200, 160, 172); c.beginPath(); c.arc(480, 200, 80, Math.PI, 0); c.fill();   // gate
+    c.strokeStyle = '#3a3640'; c.lineWidth = 4; for (let x = 410; x < 560; x += 20) { c.beginPath(); c.moveTo(x, 150); c.lineTo(x, 372); c.stroke(); }
+    c.fillStyle = '#8a8478'; c.fillRect(380, 130, 200, 14);
+    for (const x of [300, 640]) { c.fillStyle = '#7a1f2a'; c.fillRect(x, 120, 44, 130); c.beginPath(); c.moveTo(x, 250); c.lineTo(x + 22, 232); c.lineTo(x + 44, 250); c.fill(); c.fillStyle = '#e8c24a'; c.fillRect(x + 18, 150, 8, 54); c.fillRect(x + 8, 170, 28, 8); }
+    for (let i = 0; i < 4; i++) { c.fillStyle = `rgba(150,140,126,${.5 + i * .12})`; c.fillRect(380 - i * 14, 344 + i * 7, 200 + i * 28, 8); }
+    cobbles(c, r, 372, '#b9ae98', '#8e8470', [150, 140, 120]);
+    return { bg, layers: [], door: { x: 480, y: 372 }, night: 0, warm: .02, lights: [] };
+  },
+
+  hall() {                              // castle hall at night
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(61);
+    stoneWall(c, 0, 0, W, 300, '#4a3c46', 'rgba(0,0,0,.2)');
+    for (const x of [120, 300, 480, 660, 840]) {                     // arches
+      c.fillStyle = '#1b1620'; c.fillRect(x - 50, 90, 100, 210); c.beginPath(); c.arc(x, 90, 50, Math.PI, 0); c.fill();
+      c.fillStyle = '#2a2330'; c.fillRect(x - 50, 220, 100, 80);
+    }
+    for (const x of [30, 210, 390, 570, 750, 930]) {                 // columns
+      c.fillStyle = '#8a7a78'; c.fillRect(x - 18, 0, 36, 300); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x + 6, 0, 12, 300);
+      c.fillStyle = '#a89896'; c.fillRect(x - 24, 0, 48, 14); c.fillRect(x - 24, 286, 48, 14);
+      c.fillStyle = '#4a3a2a'; c.fillRect(x - 2, 100, 4, 22); c.fillStyle = '#ffd37a'; c.fillRect(x - 5, 88, 10, 14);
+    }
+    const rows = [300, 322, 348, 378, 412, 452, 500, 540];
+    for (let i = 0; i < rows.length - 1; i++) { const y0 = rows[i], y1 = rows[i + 1], tw = 56 + i * 12;
+      for (let x = -((i * 19) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 19) % tw) / tw | 0) + i) % 2 ? '#4a4048' : '#3a3038'; c.fillRect(x, y0, tw, y1 - y0); } }
+    const tb = mkCanvas(), t = tb.getContext('2d');                  // a long table at the back, with cups
+    t.fillStyle = '#4a3020'; t.fillRect(250, 300, 460, 18); t.fillStyle = '#3a2418'; t.fillRect(250, 318, 460, 26); t.fillStyle = '#2a1a10'; t.fillRect(262, 344, 12, 24); t.fillRect(686, 344, 12, 24);
+    for (const x of [300, 380, 470, 560, 640]) { t.fillStyle = '#d8c070'; t.fillRect(x, 288, 8, 12); t.fillStyle = '#a82a2a'; t.fillRect(x + 1, 290, 6, 3); }
+    return { bg, layers: [{ y: 372, img: tb }], night: .1, warm: .1,
+      lights: [210, 390, 570, 750].map(x => ({ x, y: 96, r: 140, c: '255,190,90', a: .35 })) };
+  },
+
+  room(opt) {                          // a room in the castle (day / night)
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 71), wall = opt.wall || '#6a5a62';
+    c.fillStyle = wall; c.fillRect(0, 0, W, 300); c.fillStyle = 'rgba(0,0,0,.12)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 2, 300);
+    c.fillStyle = shade(wall, -34); c.fillRect(0, 214, W, 86); c.fillStyle = shade(wall, -54); c.fillRect(0, 210, W, 6);
+    for (const x of opt.windows || [220, 740]) {
+      c.fillStyle = '#9a8a78'; c.fillRect(x - 48, 40, 96, 150); c.beginPath(); c.arc(x, 40, 48, Math.PI, 0); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, 190);
+      if (opt.night) { g.addColorStop(0, '#0b1240'); g.addColorStop(1, '#222c64'); } else { g.addColorStop(0, '#6ab2e8'); g.addColorStop(1, '#cfe6f2'); }
+      c.fillStyle = g; c.fillRect(x - 40, 42, 80, 140); c.beginPath(); c.arc(x, 42, 40, Math.PI, 0); c.fill();
+      c.fillStyle = '#9a8a78'; c.fillRect(x - 2, 0, 4, 190); c.fillRect(x - 40, 110, 80, 4);
+      if (opt.night) { c.fillStyle = 'rgba(255,255,230,.8)'; for (let i = 0; i < 5; i++) c.fillRect(x - 34 + r() * 68 | 0, 30 + r() * 140 | 0, 2, 2); }
+    }
+    c.fillStyle = opt.hang || '#7a1f2a'; c.fillRect(440, 30, 80, 150); c.fillStyle = '#e8c24a'; c.fillRect(440, 30, 80, 5); c.fillRect(440, 175, 80, 5); c.fillRect(476, 70, 8, 70);
+    for (let y = 300, i = 0; y < H; y += 26, i++) { c.fillStyle = '#5a4030'; c.fillRect(0, y, W, 24); c.fillStyle = i % 2 ? 'rgba(0,0,0,.14)' : 'rgba(255,220,160,.06)'; c.fillRect(0, y, W, 24); for (let x = (i * 97) % 160; x < W; x += 160) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y, 2, 24); } }
+    const tb = mkCanvas(), t = tb.getContext('2d');                  // table, chair and a candle
+    t.fillStyle = '#3a2418'; t.fillRect(380, 292, 200, 14); t.fillStyle = '#2a1810'; t.fillRect(392, 306, 12, 36); t.fillRect(556, 306, 12, 36);
+    t.fillStyle = '#e8e0c8'; t.fillRect(420, 284, 36, 8); t.fillRect(500, 286, 22, 6); t.fillStyle = '#c8a02a'; t.fillRect(472, 266, 5, 26); t.fillStyle = '#fff3c0'; t.fillRect(473, 258, 3, 8); t.fillStyle = '#ffb02a'; t.fillRect(473, 254, 3, 5);
+    t.fillStyle = '#3a2418'; t.fillRect(640, 270, 46, 70); t.fillRect(634, 330, 58, 10);
+    return { bg, layers: [{ y: 345, img: tb }], night: opt.night ? .22 : 0, warm: opt.night ? .06 : .08,
+      lights: [{ x: 474, y: 262, r: 160, c: '255,190,90', a: opt.night ? .4 : .18 }] };
+  },
+
+  garden() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(83);
+    daySky(c, r, 820, 70);
+    c.fillStyle = '#d8cdb8'; c.fillRect(0, 190, W, 130); c.fillStyle = '#b4573a'; c.fillRect(0, 182, W, 10);          // garden wall and tiles
+    c.fillStyle = 'rgba(0,0,0,.12)'; for (let x = 0; x < W; x += 70) c.fillRect(x, 190, 2, 130);
+    c.fillStyle = '#6b6a70'; c.fillRect(0, 40, 140, 150); c.fillStyle = '#7a7a80'; c.fillRect(0, 30, 150, 12);        // the castle behind
+    for (let x = 0; x < 140; x += 36) { c.fillStyle = '#26222c'; c.fillRect(x + 12, 70, 12, 34); }
+    const gr = c.createLinearGradient(0, 300, 0, H); gr.addColorStop(0, '#5a9a48'); gr.addColorStop(1, '#2f6a2a'); c.fillStyle = gr; c.fillRect(0, 300, W, 240);
+    for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(${40 + r() * 40 | 0},${100 + r() * 60 | 0},${40 + r() * 30 | 0},.5)`; c.fillRect(r() * W | 0, 300 + r() * 240 | 0, 2, 4); }
+    c.fillStyle = '#cdb98a'; c.beginPath(); c.moveTo(440, 300); c.lineTo(520, 300); c.lineTo(760, 540); c.lineTo(200, 540); c.fill();  // path
+    c.fillStyle = 'rgba(120,100,70,.35)'; for (let i = 0; i < 80; i++) { const y = 305 + r() * 230, half = 40 + (y - 300) * 1.18; c.fillRect(480 + (r() - .5) * half * 2 | 0, y | 0, 3, 2); }
+    for (const [x, sc] of [[110, 1.1], [850, 1.0], [330, .7], [640, .75]]) {                                            // round trees
+      c.fillStyle = '#5a3c22'; c.fillRect(x - 8 * sc, 230 + (1 - sc) * 60, 16 * sc, 90); c.fillStyle = '#2f7a3a';
+      for (const [dx, dy, rr] of [[0, 0, 62], [-40, 20, 44], [40, 20, 44], [0, 40, 40]]) { c.beginPath(); c.arc(x + dx * sc, 190 + (1 - sc) * 60 + dy * sc, rr * sc, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(180,230,120,.25)'; c.beginPath(); c.arc(x - 18 * sc, 170 + (1 - sc) * 60, 30 * sc, 0, 7); c.fill();
+    }
+    c.fillStyle = '#2f6a2a'; c.fillRect(0, 300, 190, 22); c.fillRect(770, 300, 190, 22);                                // hedges
+    const fn = mkCanvas(), f = fn.getContext('2d');                                                                       // fountain (a depth layer)
+    f.fillStyle = '#9a9aa2'; f.beginPath(); f.ellipse(480, 330, 70, 18, 0, 0, 7); f.fill();
+    f.fillStyle = '#4a8ac8'; f.beginPath(); f.ellipse(480, 327, 60, 13, 0, 0, 7); f.fill();
+    f.fillStyle = '#b4b4bc'; f.fillRect(470, 280, 20, 48); f.beginPath(); f.ellipse(480, 282, 28, 8, 0, 0, 7); f.fill();
+    f.fillStyle = 'rgba(200,230,255,.8)'; for (let i = 0; i < 10; i++) f.fillRect(477 + (i % 3) * 3 - 3, 262 + i * 5, 2, 6);
+    return { bg, layers: [{ y: 335, img: fn }], night: 0, warm: .02, lights: [] };
+  },
+
+  bedchamber() {                        // the last scene: night, a single burning light
+    const bg = mkCanvas(), c = bg.getContext('2d');
+    c.fillStyle = '#3a2c34'; c.fillRect(0, 0, W, 300); c.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 2, 300);
+    c.fillStyle = '#2a1e26'; c.fillRect(0, 214, W, 86); c.fillStyle = '#1f161c'; c.fillRect(0, 210, W, 6);
+    c.fillStyle = '#6a5a60'; c.fillRect(800, 40, 100, 150); c.beginPath(); c.arc(850, 40, 50, Math.PI, 0); c.fill();       // moonlit window
+    const wg = c.createLinearGradient(0, 0, 0, 190); wg.addColorStop(0, '#0b1240'); wg.addColorStop(1, '#2a3678'); c.fillStyle = wg; c.fillRect(810, 42, 80, 140); c.beginPath(); c.arc(850, 42, 40, Math.PI, 0); c.fill();
+    c.fillStyle = '#6a5a60'; c.fillRect(848, 0, 4, 190); c.fillStyle = '#f4eed0'; c.beginPath(); c.arc(868, 70, 9, 0, 7); c.fill();
+    c.fillStyle = '#12090e'; c.fillRect(60, 120, 90, 180); c.beginPath(); c.arc(105, 120, 45, Math.PI, 0); c.fill();        // door
+    c.fillStyle = '#3a2430'; c.fillRect(105, 90, 3, 210);
+    c.fillStyle = '#5a1822'; c.fillRect(300, 20, 360, 70); c.fillStyle = '#7a2230'; for (let x = 300; x < 660; x += 30) c.fillRect(x, 20, 14, 70);   // bed canopy
+    c.fillStyle = '#3a1a22'; c.fillRect(300, 20, 360, 8);
+    c.fillStyle = '#4a3220'; c.fillRect(300, 90, 14, 230);                                                                 // headboard / posts
+    c.fillStyle = '#2f2018'; c.fillRect(300, 120, 14, 110);
+    for (let y = 300, i = 0; y < H; y += 26, i++) { c.fillStyle = '#3a2a22'; c.fillRect(0, y, W, 24); c.fillStyle = i % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,200,140,.04)'; c.fillRect(0, y, W, 24); for (let x = (i * 83) % 150; x < W; x += 150) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y, 2, 24); } }
+    c.fillStyle = '#4a1a24'; c.fillRect(380, 400, 200, 100); c.fillStyle = '#6a2434'; c.fillRect(388, 408, 184, 84);       // rug
+    const bd = mkCanvas(), b = bd.getContext('2d');                                                                        // bed frame + mattress + pillow
+    b.fillStyle = '#4a3220'; b.fillRect(300, 296, 360, 26); b.fillStyle = '#2f2018'; b.fillRect(300, 322, 360, 14);
+    b.fillStyle = '#e8e0d0'; b.fillRect(314, 282, 330, 16); b.fillStyle = '#f4efe6'; b.fillRect(322, 270, 76, 18);
+    const bl = mkCanvas(), q = bl.getContext('2d');                                                                         // blanket (drawn over Desdemona's legs)
+    q.fillStyle = '#e4e8f4'; q.fillRect(440, 284, 210, 40); q.fillStyle = '#a8b6dc'; q.fillRect(440, 284, 12, 40); q.fillRect(440, 308, 210, 4);
+    q.fillStyle = 'rgba(0,0,0,.12)'; q.fillRect(440, 316, 210, 8);
+    const tb = mkCanvas(), t = tb.getContext('2d');                                                                         // small table with the light
+    t.fillStyle = '#3a2418'; t.fillRect(740, 300, 70, 8); t.fillStyle = '#2a1810'; t.fillRect(748, 308, 8, 40); t.fillRect(794, 308, 8, 40);
+    t.fillStyle = '#d8c070'; t.fillRect(770, 270, 10, 30); t.fillRect(764, 296, 22, 5); t.fillStyle = '#fff3c0'; t.fillRect(773, 258, 4, 12); t.fillStyle = '#ffb02a'; t.fillRect(773, 252, 4, 7);
+    return { bg, layers: [{ y: 300, img: bd }, { y: 332, img: bl }, { y: 350, img: tb }], night: .3, warm: .05,
+      lights: [{ x: 775, y: 262, r: 230, c: '255,185,90', a: .5 }, { x: 850, y: 100, r: 190, c: '150,180,255', a: .2 }] };
+  },
+};
+/* Macbeth's settings. Injected into the engine right after the shared BACKDROPS, so every drawing helper
+   (sky, stoneWall, battlements, cobbles, archDoor, windowBlock, lantern, shade, rng, mkCanvas) is in reach. */
+function mbHills(c, y, amp, col, r, step) {
+  step = step || 40; c.fillStyle = col; c.beginPath(); c.moveTo(0, y + 120);
+  const ph = r() * 6; for (let x = 0; x <= W + step; x += step) c.lineTo(x, y - Math.sin(x / 150 + ph) * amp - Math.sin(x / 53 + ph * 2) * amp * .35);
+  c.lineTo(W + step, y + 120); c.fill();
+}
+function mbFir(c, x, base, sc, col) {                      // a Scots pine / fir
+  c.fillStyle = '#2a1c14'; c.fillRect(x - 4 * sc, base - 24 * sc, 8 * sc, 24 * sc); c.fillStyle = col || '#1f3a2a';
+  for (let i = 0; i < 4; i++) { const w = (44 - i * 9) * sc, y = base - (18 + i * 26) * sc; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x, y - 40 * sc); c.lineTo(x + w, y); c.fill(); }
+}
+function mbBare(c, x, base, sc, col) {                     // a dead tree
+  c.strokeStyle = col || '#1a1416'; c.lineCap = 'round';
+  const br = (x0, y0, a, len, w, d) => { const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    if (d > 0) { br(x1, y1, a - .5, len * .72, w * .7, d - 1); br(x1, y1, a + .45, len * .7, w * .7, d - 1); } };
+  br(x, base, -Math.PI / 2 - .1, 52 * sc, 7 * sc, 4);
+}
+function mbTorch(c, x, y, lights, a) {
+  c.fillStyle = '#3a2a1c'; c.fillRect(x - 2, y, 4, 22); c.fillStyle = '#6a5a4a'; c.fillRect(x - 6, y - 2, 12, 4);
+  c.fillStyle = '#ff8a1e'; c.fillRect(x - 3, y - 14, 6, 13); c.fillStyle = '#ffe27a'; c.fillRect(x - 1, y - 10, 2, 8);
+  if (lights) lights.push({ x, y: y - 6, r: 190, c: '255,170,70', a: a || .32 });
+}
+function mbBanner(c, x, y, w, h, col, dev) {
+  c.fillStyle = '#3a2a1c'; c.fillRect(x - w / 2 - 5, y - 6, w + 10, 5);
+  c.fillStyle = col; c.fillRect(x - w / 2, y, w, h); c.beginPath(); c.moveTo(x - w / 2, y + h); c.lineTo(x, y + h - w * .3); c.lineTo(x + w / 2, y + h); c.fill();
+  c.fillStyle = dev || '#e8c24a'; c.fillRect(x - 3, y + 12, 6, h * .5); c.fillRect(x - w * .25, y + h * .28, w * .5, 5);
+}
+function mbFlags(c, x, y, col) { c.fillStyle = '#3a2a1c'; c.fillRect(x, y - 30, 2, 32); c.fillStyle = col; c.beginPath(); c.moveTo(x + 2, y - 30); c.lineTo(x + 24, y - 24); c.lineTo(x + 2, y - 17); c.fill(); }
+function mbFlags2(c, x, y, col) { mbFlags(c, x, y, col); }
+function mbFlags3() {}
+function mbPaved(c, y0, a, b, tone) {                      // flagstones in perspective
+  const rows = [y0, y0 + 20, y0 + 44, y0 + 72, y0 + 106, y0 + 146, y0 + 196, H];
+  for (let i = 0; i < rows.length - 1; i++) { const ya = rows[i], yb = rows[i + 1], tw = 50 + i * 14;
+    for (let x = -((i * 23) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 23) % tw) / tw | 0) + i) % 2 ? a : b; c.fillRect(x, ya, tw, yb - ya); } }
+  c.fillStyle = tone || 'rgba(20,10,0,.2)'; c.fillRect(0, y0, W, H - y0);
+  const vg = c.createLinearGradient(0, y0, 0, y0 + 40); vg.addColorStop(0, 'rgba(0,0,0,.32)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, y0, W, 40);
+}
+function mbGround(c, y0, top, bot, r, tufts) {              // rough grass / heather ground
+  const g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot); c.fillStyle = g; c.fillRect(0, y0, W, H - y0);
+  for (let i = 0; i < 260; i++) { const y = y0 + 6 + r() * (H - y0 - 8), x = r() * W, s = 2 + (y - y0) / 40;
+    c.fillStyle = tufts[r() * tufts.length | 0]; c.fillRect(x, y, s * 2, s); c.fillRect(x + s * .6, y - s, s * .6, s); }
+}
+function mbRock(c, x, base, w, h, col) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, base); c.lineTo(x - w * .38, base - h * .7); c.lineTo(x - w * .1, base - h); c.lineTo(x + w * .3, base - h * .8); c.lineTo(x + w / 2, base); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.moveTo(x - w * .1, base - h); c.lineTo(x + w * .3, base - h * .8); c.lineTo(x + w * .05, base - h * .3); c.fill();
+}
+function mbBolt(c, x, y0, y1, r) {
+  c.strokeStyle = '#f4f2d8'; c.lineWidth = 3; c.shadowColor = '#c8d4ff'; c.shadowBlur = 16; c.beginPath(); c.moveTo(x, y0);
+  let cx = x; for (let y = y0; y < y1; y += 22) { cx += (r() - .5) * 46; c.lineTo(cx, y + 22); } c.stroke(); c.shadowBlur = 0;
+}
+
+Object.assign(BACKDROPS, {
+  heath(opt) {                           // the blasted heath: storm, bare tree, standing stones
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 201);
+    const g = c.createLinearGradient(0, 0, 0, 372); g.addColorStop(0, opt.dusk ? '#2a1a2a' : '#10131f'); g.addColorStop(.55, opt.dusk ? '#5a3a3a' : '#2c3140'); g.addColorStop(1, opt.dusk ? '#8a5a44' : '#5a5a56');
+    c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 16; i++) { const x = r() * W, y = 20 + r() * 190; c.fillStyle = 'rgba(14,16,28,.55)'; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(x + k * 34, y + (k % 2) * 8, 52, 17, 0, 0, 7); c.fill(); } }
+    if (opt.bolt !== false) mbBolt(c, opt.bolt || 700, 0, 250, r);
+    mbHills(c, 300, 28, '#2a2a30', r); mbHills(c, 330, 18, '#232a26', r, 30);
+    mbGround(c, 342, '#3a4030', '#1c2018', r, ['#5a4a6a', '#4a5a3a', '#6a5a4a', '#2a301e']);
+    mbBare(c, 120, 372, 1.4); mbBare(c, 850, 360, 1.0);
+    for (const [x, h] of [[330, 70], [380, 90], [600, 60]]) mbRock(c, x, 358, 40, h, '#4a4a50');
+    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(150,170,200,.22)'; c.fillRect(r() * W, 100 + r() * 220, 1, 10 + r() * 10); }   // rain
+    return { bg, layers: [], night: .12, warm: 0, door: { x: 480, y: 372 }, lights: opt.bolt === false ? [] : [{ x: opt.bolt || 700, y: 90, r: 280, c: '170,190,255', a: .16 }] };
+  },
+
+  camp(opt) {                            // the King's camp near Forres
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 211);
+    const g = c.createLinearGradient(0, 0, 0, 372); g.addColorStop(0, '#5a6a80'); g.addColorStop(1, '#c8c0a8'); c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 8; i++) { const x = r() * W, y = 30 + r() * 130; c.fillStyle = 'rgba(230,230,235,.5)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 28, y + (k % 2) * 6, 38, 12, 0, 0, 7); c.fill(); } }
+    mbHills(c, 270, 30, '#6a7a6a', r); mbHills(c, 310, 20, '#4f6a4a', r, 34);
+    for (const x of [60, 150, 810, 890]) mbFir(c, x, 330, .8 + r() * .3);
+    mbGround(c, 330, '#5a6a3a', '#3a4a26', r, ['#6a7a44', '#4a5a30', '#7a6a44']);
+    const tent = (x, base, w, h, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, base); c.lineTo(x, base - h); c.lineTo(x + w / 2, base); c.fill();
+      c.fillStyle = shade(col, -35); c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w / 2, base); c.lineTo(x + w / 5, base); c.fill();
+      c.fillStyle = '#16121a'; c.beginPath(); c.moveTo(x - w / 9, base); c.lineTo(x, base - h * .5); c.lineTo(x + w / 9, base); c.fill(); mbFlags(c, x, base - h, '#c8243a'); };
+    tent(230, 372, 150, 110, '#c8b890'); tent(740, 366, 170, 130, '#b8a880'); tent(520, 350, 100, 80, '#cfc4a0');
+    mbBanner(c, 880, 120, 44, 130, '#c8243a', '#e8c24a');
+    const fire = { x: 90, y: 400 }; c.fillStyle = '#2a1c14'; c.fillRect(fire.x - 14, fire.y - 4, 28, 6); c.fillStyle = '#ff8a1e'; c.fillRect(fire.x - 7, fire.y - 18, 14, 16); c.fillStyle = '#ffe27a'; c.fillRect(fire.x - 3, fire.y - 12, 6, 10);
+    return { bg, layers: [], night: 0, warm: .04, door: { x: 230, y: 372 }, lights: [{ x: fire.x, y: fire.y - 10, r: 150, c: '255,170,70', a: .3 }] };
+  },
+
+  hall(opt) {                            // a great hall (the palace at Forres, or a castle lobby)
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 221), wall = opt.wall || '#5a5258', lights = [];
+    stoneWall(c, 0, 0, W, 300, wall, 'rgba(0,0,0,.16)');
+    c.fillStyle = shade(wall, -26); c.fillRect(0, 214, W, 86); c.fillStyle = shade(wall, -48); c.fillRect(0, 210, W, 6);
+    for (const x of [200, 400, 560, 760]) {                                   // round-headed arches, one dark doorway in each
+      c.fillStyle = shade(wall, -40); c.fillRect(x - 40, 70, 80, 230); c.beginPath(); c.arc(x, 70, 40, Math.PI, 0); c.fill();
+      c.fillStyle = shade(wall, -8); c.fillRect(x - 34, 76, 68, 224); c.beginPath(); c.arc(x, 76, 34, Math.PI, 0); c.fill();
+      c.fillStyle = opt.night ? '#0d0f24' : '#8ab0d0'; c.fillRect(x - 24, 92, 48, 140); c.beginPath(); c.arc(x, 92, 24, Math.PI, 0); c.fill();
+      c.fillStyle = shade(wall, -40); c.fillRect(x - 2, 66, 4, 166); }
+    for (const x of [24, 936]) { c.fillStyle = shade(wall, 18); c.fillRect(x - 22, 0, 44, 300); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x + 8, 0, 14, 300); }
+    if (opt.throne !== false) {
+      for (let i = 0; i < 3; i++) { c.fillStyle = shade('#6a5a52', i * 12 - 18); c.fillRect(380 - i * 20, 300 - i * 10 - 14, 200 + i * 40, 12); }
+      c.fillStyle = '#3a2418'; c.fillRect(440, 160, 80, 120); c.fillRect(430, 160, 100, 10); c.fillStyle = '#8a1f2a'; c.fillRect(448, 172, 64, 90); c.fillStyle = '#e8c24a'; c.fillRect(468, 190, 24, 30);
+      mbBanner(c, 330, 30, 50, 150, '#8a1f2a', '#e8c24a'); mbBanner(c, 630, 30, 50, 150, '#8a1f2a', '#e8c24a');
+    } else { mbBanner(c, 120, 30, 46, 140, '#2a3a6a', '#e8d27a'); mbBanner(c, 840, 30, 46, 140, '#2a3a6a', '#e8d27a'); }
+    mbPaved(c, 300, opt.night ? '#5a5048' : '#8a7e74', opt.night ? '#3a342e' : '#5e544c', 'rgba(14,6,0,.22)');
+    if (opt.throne !== false) { c.fillStyle = '#6a1f2a'; c.beginPath(); c.moveTo(440, 300); c.lineTo(520, 300); c.lineTo(690, 540); c.lineTo(270, 540); c.fill(); }
+    if (opt.torches !== false) { mbTorch(c, 110, 150, lights, .34); mbTorch(c, 850, 150, lights, .34); mbTorch(c, 300, 140, lights, .28); mbTorch(c, 660, 140, lights, .28); }
+    return { bg, layers: [], night: opt.night ? .26 : .06, warm: .08, door: { x: 480, y: 300 }, lights };
+  },
+
+  castleFront(opt) {                     // Inverness before the gate (or, with england:true, the English King's palace)
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 231), stone = opt.england ? '#b0a48a' : '#6a666e', lights = [];
+    const g = c.createLinearGradient(0, 0, 0, 372);
+    if (opt.dawn) { g.addColorStop(0, '#3a4a78'); g.addColorStop(.6, '#c88a7a'); g.addColorStop(1, '#f0c898'); } else { g.addColorStop(0, '#5aa0dc'); g.addColorStop(1, '#d8ecf4'); }
+    c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 6; i++) { const x = r() * W, y = 24 + r() * 100; c.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 26, y + (k % 2) * 6, 34, 11, 0, 0, 7); c.fill(); } }
+    mbHills(c, 300, 26, opt.england ? '#7aa070' : '#5a6a6a', r); mbHills(c, 330, 16, opt.england ? '#5f8a58' : '#46604a', r, 34);
+    stoneWall(c, 280, 130, 400, 242, stone, 'rgba(0,0,0,.16)');                    // the keep
+    stoneWall(c, 190, 190, 110, 182, shade(stone, -14), 'rgba(0,0,0,.16)'); stoneWall(c, 660, 190, 110, 182, shade(stone, -14), 'rgba(0,0,0,.16)');
+    battlements(c, 276, 130, 408, stone); battlements(c, 186, 190, 118, shade(stone, -14)); battlements(c, 656, 190, 118, shade(stone, -14));
+    for (const x of [340, 620]) { c.fillStyle = '#10121c'; c.fillRect(x - 8, 180, 16, 50); c.beginPath(); c.arc(x, 180, 8, Math.PI, 0); c.fill(); }
+    c.fillStyle = '#10121c'; c.fillRect(472, 150, 16, 30); mbBanner(c, 480, 36, 56, 90, opt.england ? '#2a3a8a' : '#8a1f2a', '#e8c24a');
+    c.fillStyle = '#3a2a1c'; c.fillRect(479, 0, 2, 40);
+    archDoor(c, 480, 372, 90, 120, '#2a1c14'); c.fillStyle = '#4a4a50'; for (let x = 440; x <= 520; x += 10) c.fillRect(x, 262, 2, 110);   // portcullis
+    mbGround(c, 372, opt.england ? '#6a9a58' : '#5a6a44', opt.england ? '#3a5a30' : '#323c24', r, ['#7a9a50', '#4a5a30', '#8a7a54']);
+    mbTorch(c, 400, 330, lights, .16); mbTorch(c, 560, 330, lights, .16);
+    return { bg, layers: [], night: 0, warm: opt.dawn ? .06 : .02, door: { x: 480, y: 372 }, lights };
+  },
+
+  court(opt) {                           // the courtyard of the castle
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 241), lights = [];
+    const g = c.createLinearGradient(0, 0, 0, 200);
+    if (opt.night) { g.addColorStop(0, '#05071a'); g.addColorStop(1, '#1a2048'); } else if (opt.dawn) { g.addColorStop(0, '#3a4a78'); g.addColorStop(1, '#d09a7a'); } else { g.addColorStop(0, '#6aa6dc'); g.addColorStop(1, '#cfe6f2'); }
+    c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    if (opt.night) for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,235,${.3 + r() * .5})`; c.fillRect(r() * W | 0, r() * 130 | 0, 1 + (r() < .1), 1 + (r() < .1)); }
+    const st = opt.night ? '#2e2c3a' : '#6a666e';
+    stoneWall(c, 0, 60, 330, 312, st, 'rgba(0,0,0,.2)'); stoneWall(c, 630, 60, 330, 312, st, 'rgba(0,0,0,.2)'); stoneWall(c, 330, 150, 300, 222, shade(st, 10), 'rgba(0,0,0,.2)');
+    battlements(c, 0, 60, 330, st); battlements(c, 630, 60, 330, st); battlements(c, 330, 150, 300, shade(st, 10));
+    archDoor(c, 190, 372, 62, 100, '#2a1c14'); archDoor(c, 480, 372, 120, 118, '#0a0a12');   // a side door, and the great gate (dark beyond)
+    for (const x of [80, 270]) { c.fillStyle = opt.night ? '#1a1c38' : '#2a3a5a'; c.fillRect(x - 12, 130, 24, 56); c.beginPath(); c.arc(x, 130, 12, Math.PI, 0); c.fill(); }
+    for (const x of [730, 880]) { c.fillStyle = opt.night ? '#1a1c38' : '#2a3a5a'; c.fillRect(x - 12, 130, 24, 56); c.beginPath(); c.arc(x, 130, 12, Math.PI, 0); c.fill(); }
+    c.fillStyle = opt.night ? '#2a2a34' : '#4a4a50'; c.fillRect(820, 330, 70, 42); c.fillStyle = '#10121c'; c.beginPath(); c.ellipse(855, 332, 34, 9, 0, 0, 7); c.fill();   // the well
+    cobbles(c, r, 372, opt.night ? '#2a2a3c' : '#5a5668', opt.night ? '#12121e' : '#34303e');
+    if (opt.night) { mbTorch(c, 120, 300, lights, .3); mbTorch(c, 360, 310, lights, .24); mbTorch(c, 600, 310, lights, .24); }
+    else if (opt.banners) { mbBanner(c, 90, 90, 46, 130, '#8a1f2a', '#e8c24a'); mbBanner(c, 870, 90, 46, 130, '#8a1f2a', '#e8c24a'); }
+    return { bg, layers: [], night: opt.night ? .34 : 0, warm: opt.dawn ? .06 : .02, door: { x: 190, y: 372 }, lights };
+  },
+
+  park(opt) {                            // a park by the palace gate, at dusk
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 251), lights = [];
+    const g = c.createLinearGradient(0, 0, 0, 372); g.addColorStop(0, '#121634'); g.addColorStop(.6, '#5a3a5a'); g.addColorStop(1, '#c8845a'); c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,235,${.3 + r() * .4})`; c.fillRect(r() * W | 0, r() * 100 | 0, 1, 1); }
+    mbHills(c, 310, 20, '#2a2038', r);
+    for (const x of [60, 170, 280, 760, 880]) mbFir(c, x, 350, 1.0 + r() * .5, '#18281f');
+    stoneWall(c, 520, 120, 440, 252, '#3a3440', 'rgba(0,0,0,.2)'); battlements(c, 516, 120, 448, '#3a3440');          // the palace wall with its gate
+    c.fillStyle = '#0a0a12'; c.fillRect(630, 210, 80, 162); c.beginPath(); c.arc(670, 210, 40, Math.PI, 0); c.fill();
+    c.fillStyle = '#5a5a64'; for (let x = 636; x < 710; x += 12) c.fillRect(x, 190, 2, 182); c.fillRect(630, 250, 80, 3);
+    for (const x of [770, 880]) { c.fillStyle = '#f0bd55'; c.fillRect(x - 8, 170, 16, 28); }
+    mbGround(c, 372, '#3a4a2e', '#1a2414', r, ['#4a5a36', '#2a3a20', '#5a5a3a']);
+    c.fillStyle = 'rgba(140,110,80,.45)'; c.beginPath(); c.moveTo(560, 372); c.lineTo(660, 372); c.lineTo(500, 540); c.lineTo(140, 540); c.fill();            // path to the gate
+    mbTorch(c, 604, 290, lights, .3); mbTorch(c, 736, 290, lights, .3);
+    return { bg, layers: [], night: .18, warm: .04, door: { x: 670, y: 372 }, lights };
+  },
+
+  banquet() {                            // the feast: a long laid table across the back wall
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(261), lights = [];
+    const wall = '#4e4650';
+    stoneWall(c, 0, 0, W, 300, wall, 'rgba(0,0,0,.18)');
+    c.fillStyle = shade(wall, -26); c.fillRect(0, 214, W, 86); c.fillStyle = shade(wall, -48); c.fillRect(0, 210, W, 6);
+    for (const x of [24, 936]) { c.fillStyle = shade(wall, 18); c.fillRect(x - 22, 0, 44, 300); }
+    for (const x of [150, 330, 630, 810]) mbBanner(c, x, 20, 46, 150, x < 400 ? '#8a1f2a' : '#2a3a6a', '#e8c24a');
+    c.fillStyle = '#3a2418'; c.fillRect(430, 120, 100, 150); c.fillStyle = '#8a1f2a'; c.fillRect(440, 132, 80, 110); c.fillStyle = '#e8c24a'; c.fillRect(440, 130, 80, 4); c.fillRect(466, 160, 28, 30);   // chair of state
+    mbPaved(c, 300, '#7a6e64', '#4e443c', 'rgba(14,6,0,.26)');
+    c.fillStyle = '#4a2c1a'; c.fillRect(120, 262, 720, 26); c.fillStyle = '#6a4a2a'; c.fillRect(110, 256, 740, 8); c.fillStyle = '#e8e2d0'; c.fillRect(130, 256, 700, 4);            // the table
+    for (let x = 150; x < 820; x += 58) { c.fillStyle = '#e8c24a'; c.fillRect(x, 244, 6, 12); c.fillRect(x - 2, 242, 10, 3); c.fillStyle = '#c8d0d8'; c.fillRect(x + 22, 250, 14, 6); }
+    c.fillStyle = '#2a1c14'; for (const x of [140, 460, 800]) c.fillRect(x, 288, 12, 18);
+    mbTorch(c, 80, 150, lights, .34); mbTorch(c, 880, 150, lights, .34); mbTorch(c, 400, 150, lights, .28); mbTorch(c, 560, 150, lights, .28);
+    return { bg, layers: [], night: .2, warm: .1, door: { x: 480, y: 300 }, lights };
+  },
+
+  cave() {                               // the witches' cave, a cauldron boiling in the middle
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(271), lights = [];
+    c.fillStyle = '#0a0a10'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * 330, w = 30 + r() * 80; c.fillStyle = `rgba(${28 + r() * 24 | 0},${28 + r() * 22 | 0},${34 + r() * 20 | 0},.55)`; c.beginPath(); c.ellipse(x, y, w, 12 + r() * 30, 0, 0, 7); c.fill(); }
+    for (let x = 0; x < W; x += 30 + r() * 30) { const h = 40 + r() * 110; c.fillStyle = '#1a1a22'; c.beginPath(); c.moveTo(x - 14, 0); c.lineTo(x + 14, 0); c.lineTo(x + 3, h); c.fill(); }   // stalactites
+    c.fillStyle = '#121218'; c.beginPath(); c.moveTo(0, 330); c.lineTo(120, 280); c.lineTo(240, 330); c.lineTo(0, 400); c.fill();
+    c.beginPath(); c.moveTo(W, 320); c.lineTo(W - 140, 270); c.lineTo(W - 260, 330); c.lineTo(W, 400); c.fill();
+    const g = c.createLinearGradient(0, 330, 0, H); g.addColorStop(0, '#26242a'); g.addColorStop(1, '#101014'); c.fillStyle = g; c.fillRect(0, 330, W, H - 330);
+    for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(${60 + r() * 30 | 0},${56 + r() * 20 | 0},${64 + r() * 20 | 0},.35)`; c.fillRect(r() * W, 336 + r() * 200, 6 + r() * 16, 3); }
+    c.fillStyle = '#5a1a8a'; c.globalAlpha = .5; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(80 + i * 190, 100 + (i % 2) * 40, 2, 0, 7); c.fill(); } c.globalAlpha = 1;
+    const cb = mkCanvas(), k = cb.getContext('2d');                         // the cauldron (drawn over characters standing behind it)
+    k.fillStyle = '#ff7a1e'; k.fillRect(430, 436, 100, 8); k.fillStyle = '#ffd25a'; k.fillRect(446, 428, 20, 10); k.fillRect(488, 430, 22, 8);
+    k.fillStyle = '#4a4a58'; k.beginPath(); k.ellipse(480, 392, 62, 14, 0, 0, 7); k.fill(); k.fillStyle = '#2a2a34'; k.beginPath(); k.moveTo(418, 392); k.quadraticCurveTo(410, 446, 450, 450); k.lineTo(510, 450); k.quadraticCurveTo(550, 446, 542, 392); k.fill();
+    k.fillStyle = '#6aff7a'; k.beginPath(); k.ellipse(480, 392, 54, 10, 0, 0, 7); k.fill(); k.fillStyle = '#c8ffb0'; for (const [x, y] of [[456, 390], [488, 395], [506, 389], [470, 398]]) { k.beginPath(); k.arc(x, y, 3, 0, 7); k.fill(); }
+    k.fillStyle = '#3a3a44'; k.fillRect(424, 448, 8, 12); k.fillRect(528, 448, 8, 12); k.fillRect(476, 450, 8, 10);
+    lights.push({ x: 480, y: 420, r: 260, c: '255,150,50', a: .42 }, { x: 480, y: 380, r: 150, c: '90,255,120', a: .2 });
+    return { bg, layers: [{ y: 452, img: cb }], night: .1, warm: 0, door: { x: 480, y: 330 }, lights };
+  },
+
+  plain(opt) {                           // open country; Birnam wood on one side, Dunsinane on the other
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 281), lights = [];
+    const g = c.createLinearGradient(0, 0, 0, 372);
+    if (opt.dawn) { g.addColorStop(0, '#4a5a88'); g.addColorStop(.6, '#d09a80'); g.addColorStop(1, '#f2d4a0'); } else { g.addColorStop(0, '#6a7a96'); g.addColorStop(1, '#d4d2c6'); }
+    c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 9; i++) { const x = r() * W, y = 24 + r() * 120; c.fillStyle = 'rgba(210,210,220,.5)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 28, y + (k % 2) * 7, 38, 12, 0, 0, 7); c.fill(); } }
+    mbHills(c, 280, 34, '#6a7a72', r); mbHills(c, 322, 20, '#566a52', r, 34);
+    if (opt.castle) {                                                          // Dunsinane on its hill
+      c.fillStyle = '#3a4a3a'; c.beginPath(); c.moveTo(560, 340); c.quadraticCurveTo(740, 230, 960, 340); c.fill();
+      stoneWall(c, 660, 150, 200, 150, '#4a4852', 'rgba(0,0,0,.2)'); battlements(c, 656, 150, 208, '#4a4852'); stoneWall(c, 700, 90, 70, 64, '#44424c', 'rgba(0,0,0,.2)'); battlements(c, 696, 90, 78, '#44424c');
+      c.fillStyle = '#10121c'; c.fillRect(740, 230, 20, 36); c.beginPath(); c.arc(750, 230, 10, Math.PI, 0); c.fill(); mbBanner(c, 880, 160, 30, 70, '#8a1f2a', '#e8c24a');
+    }
+    if (opt.wood) for (let i = 0; i < 18; i++) mbFir(c, 20 + i * 24 + r() * 14, 322 + r() * 22, .8 + r() * .5, i % 2 ? '#1f3a26' : '#27492f');
+    mbGround(c, 340, '#667a44', '#3a4a26', r, ['#7a8c50', '#4a5a30', '#8a7a54', '#5a6a3a']);
+    if (opt.battle) for (const [x, y, col] of [[120, 352, '#8a1f2a'], [840, 356, '#2a3a6a']]) mbFlags(c, x, y, col);
+    return { bg, layers: [], night: 0, warm: opt.dawn ? .06 : 0, door: { x: 480, y: 372 }, lights };
+  },
+});
+
+
+/* ================================================================ stage state */
+const SCENE_DEFS = {};            // id -> built backdrop + staging
+let cur = null;                   // current scene def
+const actors = new Map();
+let lastSpeaker = null;
+
+function mk(id, opts) {
+  const a = { id, spec: CHARS[(opts && opts.look) || id], look: (opts && opts.look) || id, x: -100, y: 450, tx: -100, ty: 450, face: 1, alpha: 1, alphaT: 1, phase: 0,
+    walking: false, mode: 'stand', drawn: false, torch: false, lying: false, speaking: false, leaving: false, fadeAtArrive: false };
+  return Object.assign(a, opts || {});
+}
+
+function applyCue(cue, instant) {
+  if (!cue) return;
+  for (const [id, from, x, y, opts] of cue.in || []) {
+    const a = mk(id, opts), ty = y == null ? cur.y0 : y;
+    actors.set(id, a); a.tx = x; a.ty = ty;
+    if (from === 'L') { a.x = -60; a.y = ty; }
+    else if (from === 'R') { a.x = W + 60; a.y = ty; }
+    else if (from === 'D') { a.x = cur.door.x; a.y = cur.door.y; a.alpha = 0; }
+    else if (from === 'W') { a.mode = 'window'; a.x = a.tx = cur.win.x; a.y = a.ty = cur.win.y + 56; a.alpha = 0; a.face = -1; }
+    else if (from === 'F') { a.x = x; a.y = ty; a.alpha = 0; }
+    if (instant) { a.x = a.tx; a.y = a.ty; a.alpha = 1; }
+  }
+  for (const [id, to] of cue.out || []) {
+    const a = actors.get(id); if (!a) continue;
+    if (instant) { actors.delete(id); continue; }
+    a.leaving = true; if (to === 'L' || to === 'R' || to === 'D') a.lying = false;   // the fallen are carried off (fade), not walked off
+    if (to === 'L') a.tx = -80;
+    else if (to === 'R') a.tx = W + 80;
+    else if (to === 'D') { a.tx = cur.door.x; a.ty = cur.door.y; a.fadeAtArrive = true; }
+    else a.alphaT = 0;                                   // W, F: fade where they stand
+  }
+  for (const [id, x, y] of cue.move || []) {
+    const a = actors.get(id); if (!a) continue;
+    a.tx = x; if (y != null) a.ty = y;
+    if (instant) { a.x = a.tx; a.y = a.ty; }
+  }
+  for (const id of cue.draw || []) { const a = actors.get(id); if (a) a.drawn = true; }
+  for (const id of cue.sheathe || []) { const a = actors.get(id); if (a) a.drawn = false; }
+  for (const id of cue.down || []) { const a = actors.get(id); if (a) { a.lying = true; a.drawn = false; a.torch = false; } }
+  for (const id of cue.up || []) { const a = actors.get(id); if (a) a.lying = false; }
+  for (const [id, look] of cue.dress || []) { const a = actors.get(id); if (a) { a.spec = CHARS[look]; a.look = look; } }   // change of costume (a crown taken or given)
+}
+function mergeCue(a, b) {            // explicit blocking adds to (or, with replace:true, overrides) the auto-staged cue
+  if (!a || b.replace) return b;
+  const o = Object.assign({}, a);
+  for (const k of Object.keys(b)) o[k] = Array.isArray(b[k]) && Array.isArray(a[k]) ? a[k].concat(b[k]) : b[k];
+  return o;
+}
+
+/* ---------------------------------------------------------------- auto-staging
+   Reads "Enter / Exit / Exeunt" directions, works out who is meant, and gives each
+   newcomer a place to stand. Hand-written cues in the staging file add to or replace these. */
+const EXTRA = PLAY.extra || /^(off|co|g|sv|att|gen|mus|ppl)\d$/;
+const GROUPS = { att: ['att1', 'att2'], mus: ['mus1', 'mus2', 'mus3'], ppl: ['ppl1', 'ppl2', 'ppl3'], sv: ['sv1', 'sv2'],
+                 off: ['g1', 'g2'], gen: ['gen1', 'gen2', 'gen3', 'gen4'] };
+const NAMES = [[/\bOthello\b/, 'oth'], [/\bDesdemona\b/, 'des'], [/\bIago\b/, 'iago'], [/\bCassio\b/, 'cas'], [/\bRoderigo\b/, 'rod'],
+  [/\bEmilia\b/, 'emi'], [/\bMontano\b/, 'mon'], [/\bBianca\b/, 'bia'], [/\bGratiano\b/, 'gra'], [/\bLodovico\b/, 'lod'],
+  [/\bClown\b/, 'clown'], [/\bHerald\b/, 'herald']];
+function resolveNames(text, present, entering, def) {
+  if (PLAY.resolve) return PLAY.resolve(text, present, entering, def, GROUPS);
+  const hits = [];
+  for (const [re, id] of NAMES) { const m = re.exec(text); if (m) hits.push([m.index, [id]]); }
+  const ord = { first: 'gen1', second: 'gen2', third: 'gen3', fourth: 'gen4' };
+  let m, used = false; const reOrd = /\b(first|second|third|fourth)\s+Gentleman\b/gi;
+  while ((m = reOrd.exec(text))) { hits.push([m.index, [ord[m[1].toLowerCase()]]]); used = true; }
+  if (/\btwo Gentlemen\b/i.test(text)) { hits.push([text.search(/two Gentlemen/i), ['gen1', 'gen2']]); used = true; }
+  else if (/\bGentlemen\b/.test(text)) { hits.push([text.search(/Gentlemen/), entering ? ['gen1', 'gen2'] : GROUPS.gen.filter(i => present.has(i))]); used = true; }
+  else if (!used && /\bGentleman\b/.test(text)) hits.push([text.search(/Gentleman/), GROUPS.gen.filter(i => present.has(i)).slice(0, 1)]);
+  const g = (re, ids) => { const i = text.search(re); if (i >= 0) hits.push([i, ids]); };
+  g(/\bAttendants?\b|\battended\b/i, GROUPS.att); g(/\bMusicians\b/, GROUPS.mus); g(/\bPeople\b/, GROUPS.ppl);
+  g(/\bservants\b/i, GROUPS.sv); g(/\bOfficers\b|\bothers\b/i, GROUPS.off);
+  hits.sort((p, q) => p[0] - q[0]);
+  return [...new Set(hits.flatMap(h => h[1]))];
+}
+function autoStage(sc, def, slots) {
+  const cues = {}, present = new Map(), taken = new Set(), exitSide = new Map(), from = def.from || ['L', 'R'];
+  let side = 0;
+  for (const e of (def.cues && def.cues.init && def.cues.init.in) || []) present.set(e[0], null);
+  function pick(id, sd) {
+    const extra = EXTRA.test(id);
+    if (extra) {                                            // crowd: next free place along the side they came in from
+      const list = slots.back[sd].concat(slots.back[sd === 'L' ? 'R' : 'L']);
+      return list.find(s => !taken.has(s)) || list[0];
+    }
+    let best = null, bc = 1e9;                              // principals: free place nearest the middle, leaning toward their side
+    for (const s of slots.front) {
+      if (taken.has(s)) continue;
+      const cost = Math.abs(s[0] - (480 + (sd === 'L' ? -110 : 110))) + (s[1] > 470 ? 120 : 0);
+      if (cost < bc) { bc = cost; best = s; }
+    }
+    return best || slots.front[0];
+  }
+  function handle(key, text, who) {
+    let m;
+    if (PLAY.absorbHand && def.cues && def.cues[key] && def.cues[key].replace) return;      // fully hand-blocked: nothing to infer
+    if (PLAY.lead) text = text.replace(PLAY.lead, '');
+    if ((m = /^(?:Re-?enter|Enter)\b(.*)/i.exec(text))) {
+      const ids = resolveNames(m[1], present, true, def).filter(i => !present.has(i));
+      if (!ids.length) return;
+      const sd = exitSide.has(ids[0]) ? exitSide.get(ids[0]) : from[side++ % from.length];
+      const light = /with a light/i.test(m[1]), ins = [];
+      ids.forEach((id, k) => {
+        const s = pick(id, sd); taken.add(s); present.set(id, s);
+        const o = {}; if ((def.torchExtras && EXTRA.test(id)) || (light && k === 0)) o.torch = true;
+        if (def.looks && def.looks[id]) o.look = def.looks[id];
+        ins.push([id, sd, s[0], s[1], o]);
+      });
+      cues[key] = { in: ins };
+    } else if ((m = /^(Exit|Exeunt)\b(.*)/i.exec(text))) {
+      const rest = m[2].trim(), single = m[1].toLowerCase() === 'exit';
+      const spk = (def.speakers && def.speakers[who]) || SPEAKER[who];
+      let ids;
+      if (/^all but/i.test(rest)) { const keep = resolveNames(rest, present, false, def); ids = [...present.keys()].filter(i => !keep.includes(i)); }
+      else { ids = resolveNames(rest, present, false, def); if (!ids.length) ids = single ? (spk ? [spk] : []) : [...present.keys()]; }
+      ids = ids.filter(i => present.has(i));
+      if (!ids.length) return;
+      cues[key] = { out: ids.map(id => { const s = present.get(id), sd = s && s[0] >= 480 ? 'R' : 'L';
+        if (s) taken.delete(s); present.delete(id); exitSide.set(id, sd); return [id, sd]; }) };
+    }
+  }
+  let prevWho = null;
+  const hand = k => { const hc = def.cues && def.cues[k];                  // hand-written blocking also counts as who is on stage
+    if (!hc || !PLAY.absorbHand) return;
+    for (const e of hc.in || []) present.set(e[0], e[2] == null ? null : [e[2], e[3]]);
+    for (const e of hc.out || []) present.delete(e[0]); };
+  sc.events.forEach((ev, i) => {
+    if (ev.t === 'dir') { handle(String(i), ev.text, PLAY.exitSpeaker ? prevWho : null); hand(String(i)); }       // a bare "Exit" is whoever spoke last
+    else { prevWho = ev.who; hand(String(i)); hand(i + 'l'); ev.post.forEach(p => handle(i + 'p', p, ev.who)); hand(i + 'p'); }
+  });
+  return cues;
+}
+
+function speakerId(who) { return (cur && cur.speakers && cur.speakers[who]) || SPEAKER[who] || null; }
+function speakerActor(who) { const id = speakerId(who); return id && id !== '*' && actors.get(id) || null; }
+
+function faceFor(st) {
+  if (!st || st.kind !== 'say') return;
+  const sp = speakerActor(st.who);
+  if (!sp) return;
+  for (const o of actors.values())
+    if (o !== sp && !o.walking && !o.lying && o.mode !== 'window' && Math.abs(o.x - sp.x) > 6) o.face = sp.x >= o.x ? 1 : -1;
+  if (sp.mode !== 'window' && !sp.lying) {
+    let tgt = lastSpeaker && lastSpeaker !== sp && actors.get(lastSpeaker.id) === lastSpeaker ? lastSpeaker : null;
+    if (!tgt) { let best = 1e9; for (const o of actors.values()) if (o !== sp && Math.abs(o.x - sp.x) < best) { best = Math.abs(o.x - sp.x); tgt = o; } }
+    if (tgt && Math.abs(tgt.x - sp.x) > 6) sp.face = tgt.x > sp.x ? 1 : -1;
+  }
+  lastSpeaker = sp;
+}
+
+function update(dt) {
+  let arrived = false;
+  for (const a of actors.values()) {
+    const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+    if (d > 1) {
+      const sp = 150 * dt; if (d <= sp) { a.x = a.tx; a.y = a.ty; } else { a.x += dx / d * sp; a.y += dy / d * sp; }
+      a.walking = true; a.phase += dt * 10; if (Math.abs(dx) > 2) a.face = dx > 0 ? 1 : -1;
+    } else if (a.walking) { a.walking = false; arrived = true; if (a.leaving && a.fadeAtArrive) a.alphaT = 0; }
+    if (a.alpha < a.alphaT) a.alpha = Math.min(a.alphaT, a.alpha + dt * 3);
+    else if (a.alpha > a.alphaT) a.alpha = Math.max(a.alphaT, a.alpha - dt * 3);
+    if (a.leaving && !a.walking && (a.alpha <= 0 || a.tx < 0 || a.tx > W)) actors.delete(a.id);
+  }
+  if (arrived) faceFor(STEPS[idx]);
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  if (!cur) return;
+  ctx.drawImage(cur.bg, 0, 0);
+  const lights = cur.lights.map(l => ({ ...l, r: l.r * (.97 + .03 * Math.sin(t * 7 + l.x)) }));
+  const items = [...cur.layers.map(l => ({ y: l.y, img: l.img }))];
+  for (const a of actors.values()) items.push({ y: a.y + (a.mode === 'window' ? -200 : 0), a });   // window actor: behind the sill layer
+  items.sort((p, q) => p.y - q.y);
+  const spkNow = typing && speakerActor(typing.who);
+  for (const it of items) {
+    if (it.img) { ctx.drawImage(it.img, 0, 0); continue; }
+    const a = it.a;
+    a.speaking = !!(typing && !typing.done && spkNow === a);
+    if (a.mode === 'window') {
+      ctx.save(); ctx.beginPath(); ctx.rect(cur.win.x - cur.win.w / 2, cur.win.y - cur.win.h / 2, cur.win.w, cur.win.h); ctx.clip();
+      drawActor(ctx, a, t, lights); ctx.restore();
+    } else drawActor(ctx, a, t, lights);
+  }
+  if (cur.night) { ctx.fillStyle = `rgba(6,10,44,${cur.night})`; ctx.fillRect(0, 0, W, H); }
+  if (cur.warm) { ctx.fillStyle = `rgba(40,16,0,${cur.warm})`; ctx.fillRect(0, 0, W, H); }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+    g.addColorStop(0, `rgba(${l.c},${l.a})`); g.addColorStop(1, `rgba(${l.c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.font = '700 11px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = 'center';
+  for (const a of actors.values()) {
+    if (a.mode === 'window' || a.alpha < .5) continue;
+    const label = a.spec.short || a.spec.name, w = ctx.measureText(label).width + 10, y = a.y + 17;
+    ctx.globalAlpha = .75 * a.alpha; ctx.fillStyle = '#06081c'; ctx.fillRect(a.x - w / 2, y - 11, w, 15);
+    ctx.globalAlpha = a.alpha; ctx.fillStyle = a === spkNow ? '#ffd866' : '#cdd3ff'; ctx.fillText(label, a.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ================================================================ script -> steps
+   The same play in two voices: Shakespeare's words (MODE 'orig') or a modern translation of each speech (MODE 'mod').
+   Stage directions are shared; only the dialogue pages differ, so the step list is rebuilt when the mode changes. */
+const HAS_MODERN = DATA.scenes.some(sc => sc.events.some(e => e.modern_pages));
+let MODE = 'orig';
+try { if (HAS_MODERN && localStorage.getItem(PLAY.key + '.mode') === 'mod') MODE = 'mod'; } catch (e) { /* no storage */ }
+let STEPS = [], sceneFirst = [], LAST = 0, SAY_TOTAL = 0;
+function buildSteps(mode) {
+  const steps = [], first = [], introduced = new Set();
+  steps.push({ kind: 'title', scene: -1 });
+  DATA.scenes.forEach((sc, si) => {
+    first[si] = steps.length;
+    steps.push({ kind: 'card', scene: si });
+    sc.events.forEach((ev, ei) => {
+      if (ev.t === 'dir') steps.push({ kind: 'dir', scene: si, ev: ei, keys: [String(ei)], text: ev.text });
+      else {
+        const modern = mode === 'mod' && ev.modern_pages, pages = modern ? ev.modern_pages : ev.pages;
+        pages.forEach((pg, pi) => {
+          const intro = pi === 0 && !introduced.has(ev.who) && (ROLE_KEY[ev.who] || ev.who) in DATA.roles;
+          if (pi === 0) introduced.add(ev.who);
+          const keys = []; if (pi === 0) keys.push(String(ei)); if (pi === pages.length - 1) keys.push(ei + 'l');
+          steps.push({ kind: 'say', scene: si, ev: ei, keys, who: ev.who, text: pg, page: pi, pages: pages.length,
+                       role: intro ? DATA.roles[ROLE_KEY[ev.who] || ev.who] : '', noModern: mode === 'mod' && !modern });
+        });
+        ev.post.forEach(t => steps.push({ kind: 'dir', scene: si, ev: ei, post: true, keys: [ei + 'p'], text: t }));
+      }
+    });
+  });
+  steps.push({ kind: 'end', scene: DATA.scenes.length - 1 });
+  return { steps, first };
+}
+function useSteps(b) { STEPS = b.steps; sceneFirst = b.first; LAST = STEPS.length - 1; SAY_TOTAL = STEPS.filter(s => s.kind === 'say').length; }
+useSteps(buildSteps(MODE));
+
+/* ================================================================ UI */
+const bubble = $('bubble'), who = $('who'), vis = $('vis'), hid = $('hid'), more = $('more'), dirbox = $('dir'),
+      card = $('card'), cardbox = $('cardbox'), tail = $('tail');
+let idx = 0, sceneIdx = -1, typing = null, U_PX = 1;
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function splitHTML(raw, n) {            // visible / hidden halves of a page, keeping <i> notes balanced
+  let v = '', h = '', open = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i], dst = i < n ? 'v' : 'h';
+    if (i === n && open) { v += '</i>'; h += '<i class="note">'; }
+    let out;
+    if (ch === '\u27e6') { out = '<i class="note">'; open = true; }
+    else if (ch === '\u27e7') { out = '</i>'; open = false; }
+    else if (ch === '\n') out = '<br>';
+    else out = esc(ch);
+    if (dst === 'v') v += out; else h += out;
+  }
+  if (n >= raw.length && open) v += '</i>';
+  return [v, h];
+}
+function paint() { const [v, h] = splitHTML(typing.raw, typing.n | 0); vis.innerHTML = v; hid.innerHTML = h; more.className = typing.done ? 'on' : ''; }
+
+function placeBubble() {
+  if (bubble.style.display !== 'block') return;
+  const st = STEPS[idx], sp = speakerActor(st.who), u = U_PX;
+  const bw = bubble.offsetWidth / u, bh = bubble.offsetHeight / u;
+  let bx, by, mode = 'top', ax, ay;
+  if (sp && sp.mode === 'window') {
+    mode = 'left'; ax = cur.win.x - 30; ay = cur.win.y - 4;
+    bx = Math.max(14, cur.win.x - cur.win.w / 2 - 70 - bw); by = clamp(cur.win.y - bh / 2, 14, 190);
+  } else {
+    if (sp) { ax = sp.x; ay = sp.lying ? sp.y - 52 : sp.y - 30 * U; }
+    else if (speakerId(st.who) === '*') { const xs = [...actors.values()].map(a => a.x); ax = xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : W / 2; ay = 380; }
+    else { ax = 20; ay = 360; }                                      // off stage: "Within"
+    bx = clamp(ax - bw / 2, 14, W - 14 - bw); by = Math.max(10, Math.min(BUBBLE_BOTTOM, ay - 26) - bh);
+  }
+  bubble.style.left = bx * u + 'px'; bubble.style.top = by * u + 'px';
+  const poly = $('tp'), l1 = $('tl1'), l2 = $('tl2');
+  let pts, p1, p2;
+  if (mode === 'top') {
+    const yb = by + bh, tx = clamp(ax, bx + 40, bx + bw - 40);
+    pts = [[tx - 13, yb - 5], [tx + 13, yb - 5], [tx + 13, yb], [ax, ay], [tx - 13, yb]]; p1 = [[tx - 13, yb], [ax, ay]]; p2 = [[tx + 13, yb], [ax, ay]];
+  } else {
+    const xr = bx + bw, yb = clamp(ay, by + 28, by + bh - 28);
+    pts = [[xr - 5, yb - 13], [xr, yb - 13], [ax, ay], [xr, yb + 13], [xr - 5, yb + 13]]; p1 = [[xr, yb - 13], [ax, ay]]; p2 = [[xr, yb + 13], [ax, ay]];
+  }
+  poly.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  for (const [ln, p] of [[l1, p1], [l2, p2]]) { ln.setAttribute('x1', p[0][0]); ln.setAttribute('y1', p[0][1]); ln.setAttribute('x2', p[1][0]); ln.setAttribute('y2', p[1][1]); }
+}
+
+const actHref = n => `${PLAY.prefix}${n}.html`;
+function showStep(st, animated) {
+  bubble.style.display = 'none'; tail.style.display = 'none'; dirbox.style.display = 'none'; typing = null;
+  if (st.kind === 'title' || st.kind === 'card' || st.kind === 'end') {
+    card.className = '';
+    if (st.kind === 'title') cardbox.innerHTML = `<div><h1>${esc(PLAY.title)}</h1><h2>Act ${roman(ACT)}${META.place ? ' · ' + esc(META.place) : ''}</h2>
+      ${META.intro ? `<p>${esc(META.intro)}</p>` : ''}
+      <p class="small">${esc(PLAY.credit)}${HAS_MODERN ? '. Press <b>T</b> for ' + esc(PLAY.modernNote) : ''}</p>
+      <div class="go">PRESS SPACE</div>
+      <p class="small"><a href="${PLAY.index}">\u2190 Index</a>${ACT > 1 ? ` &nbsp;·&nbsp; <a href="${actHref(ACT - 1)}#end">\u2190 Act ${roman(ACT - 1)}</a>` : ''}</p></div>`;
+    else if (st.kind === 'card') { const sc = DATA.scenes[st.scene];
+      cardbox.innerHTML = `<div><h1 style="font-size:calc(var(--u)*30)">ACT ${roman(ACT)} · SCENE ${roman(st.scene + 1)}</h1><h2>${esc(sc.location)}</h2><div class="go">PRESS SPACE</div></div>`; }
+    else cardbox.innerHTML = ACT < PLAY.nacts
+      ? `<div><h1 style="font-size:calc(var(--u)*40)">END OF ACT ${roman(ACT)}</h1>${META.after ? `<p>${esc(META.after)}</p>` : ''}
+         <a class="btn" href="${actHref(ACT + 1)}">Continue to Act ${roman(ACT + 1)} \u2192</a>
+         <div class="go">PRESS SPACE</div><p class="small">\u2190 to go back &nbsp;·&nbsp; <a href="${PLAY.index}">Index</a></p></div>`
+      : `<div><h1 style="font-size:calc(var(--u)*46)">THE END</h1>${META.after ? `<p>${esc(META.after)}</p>` : ''}
+         <a class="btn" href="${PLAY.index}">Back to the index</a>
+         <p class="small">\u2190 to go back &nbsp;·&nbsp; <a href="${actHref(1)}">${esc(PLAY.againAct)}</a></p></div>`;
+  } else card.className = 'off';
+  if (st.kind === 'dir') { dirbox.textContent = st.text; dirbox.style.display = 'block'; }
+  if (st.kind === 'say') {
+    const label = SPEAKER_LABEL[st.who] || st.who;
+    who.innerHTML = esc(label) + (st.role ? `<small>${esc(st.role)}</small>` : '');
+    $('tag').textContent = MODE === 'mod' ? (st.noModern ? 'ORIGINAL · NO TRANSLATION' : 'MODERN') : '';
+    typing = { raw: st.text, n: animated ? 0 : st.text.length, done: !animated, who: st.who };
+    bubble.style.display = 'block'; tail.style.display = 'block'; paint(); placeBubble();
+  }
+}
+
+function hud() {
+  const st = STEPS[idx], sc = DATA.scenes[st.scene];
+  $('where').textContent = st.kind === 'title' ? ` · ACT ${roman(ACT)}` : ` · ACT ${roman(ACT)} · SCENE ${st.scene + 1} — ${sc.location}`;
+  $('nav').innerHTML = ACTS.map(a => `<a href="${actHref(a.n)}"${a.n === ACT ? ' class="cur"' : ''}>${roman(a.n)}</a>`).join('');
+  const said = STEPS.slice(0, idx + 1).filter(s => s.kind === 'say').length;
+  $('count').textContent = `${said} / ${SAY_TOTAL}`;
+  $('barfill').style.width = (idx / LAST * 100) + '%';
+}
+
+function enterScene(si) {
+  sceneIdx = si; actors.clear(); lastSpeaker = null;
+  cur = si >= 0 ? SCENE_DEFS[DATA.scenes[si].id] : null;
+  if (cur && cur.cues.init) applyCue(cur.cues.init, true);
+}
+function applyStepStage(st, instant) {
+  if (st.kind === 'card') enterScene(st.scene);
+  if (st.keys && cur) for (const k of st.keys) applyCue(cur.cues[k], instant);
+  if (st.kind === 'say') faceFor(st);
+}
+function remember() {
+  try {
+    localStorage.setItem(PLAY.key + '.pos', JSON.stringify({ act: ACT, step: idx, scene: STEPS[idx].scene, t: Date.now() }));
+    if (STEPS[idx].kind === 'end') { const d = new Set(JSON.parse(localStorage.getItem(PLAY.key + '.done') || '[]')); d.add(ACT); localStorage.setItem(PLAY.key + '.done', JSON.stringify([...d])); }
+  } catch (e) { /* storage unavailable (private mode, file://): resuming just won't be offered */ }
+}
+function go(i, animate) {
+  i = clamp(i, 0, LAST);
+  const st = STEPS[i];
+  if (animate && i === idx + 1) applyStepStage(st, false);
+  else {
+    enterScene(st.scene);
+    const from = st.scene >= 0 ? sceneFirst[st.scene] : 0;
+    for (let j = from; j <= i; j++) applyStepStage(STEPS[j], true);
+    if (st.kind === 'title') enterScene(-1);
+  }
+  idx = i; showStep(st, animate && st.kind === 'say'); hud(); updateCast();
+  history.replaceState(null, '', '#' + i); remember();
+}
+function next() {
+  if (typing && !typing.done) { typing.n = typing.raw.length; typing.done = true; paint(); return; }
+  if (idx >= LAST) { location.href = ACT < PLAY.nacts ? actHref(ACT + 1) : PLAY.index; return; }
+  go(idx + 1, true);
+}
+function prev() {
+  if (idx > 0) go(idx - 1, false);
+  else location.href = ACT > 1 ? actHref(ACT - 1) + '#end' : PLAY.index;
+}
+
+/* ================================================================ cast panel */
+const side = $('sidein');
+const portraits = {};
+function portrait(id) {                     // head-and-shoulders crop of the stage sprite, drawn once per character
+  if (portraits[id]) return portraits[id];
+  const c = document.createElement('canvas'); c.width = 60; c.height = 72;
+  const pc = c.getContext('2d'); pc.imageSmoothingEnabled = false;
+  drawActor(pc, { spec: CHARS[id], x: 30, y: 99, face: 1, alpha: 1, phase: 0, walking: false, speaking: false, drawn: false, torch: false, lying: false, mode: 'stand' }, 0, []);
+  return (portraits[id] = c.toDataURL());
+}
+const pickAct = v => { if (typeof v === 'string' || !v) return v || ''; let best = ''; for (const k of Object.keys(v).map(Number).sort((a, b) => a - b)) if (k <= ACT) best = v[k]; return best; };
+const pinned = new Set();
+let castSig = '';
+function castEntries() {
+  const present = new Set([...actors.values()].filter(a => !a.leaving).map(a => a.id));
+  const st = STEPS[idx], sp = st && st.kind === 'say' ? speakerId(st.who) : null;
+  if (sp && sp !== '*') present.add(sp);                      // e.g. the Sailor calling from off stage
+  const out = [];
+  for (const k of CAST.order) {
+    const g = CAST.groups[k];
+    if (g) { const here = g.ids.filter(i => present.has(i)), n = here.length;
+      if (n) out.push({ k, name: n > 1 ? g.name : g.single || g.name, role: n > 1 ? '\u00d7 ' + n : '', text: pickAct(g.text), pid: here[0], spk: sp && here.includes(sp) }); }
+    else if (present.has(k)) {
+      const b = CAST.bios[k] || {};
+      out.push({ k, name: CHARS[k].name, role: DATA.roles[DP_KEY[k]] || b.role || '', text: pickAct(b.text), pid: (actors.get(k) && actors.get(k).look) || k, spk: k === sp });
+    }
+  }
+  return out;
+}
+function updateCast(force) {
+  const es = castEntries(), sig = es.map(e => e.k + (e.spk ? '*' : '') + e.role).join('|') + [...pinned].join();
+  if (sig === castSig && !force) return;
+  castSig = sig;
+  side.innerHTML = '<h3>WHO\u2019S ON STAGE</h3>' + es.map(e =>
+    `<div class="pc${e.spk ? ' spk' : ''}${pinned.has(e.k) ? ' open' : ''}" data-k="${e.k}"><img alt="" src="${portrait(e.pid)}">
+       <div><b>${esc(e.name)}</b>${e.role ? `<span class="role">${esc(e.role)}</span>` : ''}${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('')
+    + '<div class="note">Descriptions are written for this player, not taken from Shakespeare. Each describes the character as the act begins. Click a card to expand it.</div>';
+  const s = side.querySelector('.spk'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+}
+side.addEventListener('click', e => {
+  e.stopPropagation(); const pc = e.target.closest && e.target.closest('.pc'); if (!pc) return;
+  const k = pc.dataset.k; pinned.has(k) ? pinned.delete(k) : pinned.add(k); updateCast(true);
+});
+
+/* ================================================================ original / modern */
+let toastTimer = 0;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, ms || 3000);
+}
+function syncMode() {
+  const b = $('mode'); b.dataset.mode = MODE; b.style.display = HAS_MODERN ? '' : 'none';
+}
+function setMode(m) {
+  if (!HAS_MODERN || m === MODE) return;
+  const old = STEPS[idx], frac = old.kind === 'say' && old.pages > 1 ? old.page / (old.pages - 1) : 0;
+  MODE = m; try { localStorage.setItem(PLAY.key + '.mode', m); } catch (e) { /* no storage */ }
+  useSteps(buildSteps(m));
+  let ni = -1;
+  if (old.kind === 'say') {                                   // same speech, and the page at the same fraction through it
+    const same = STEPS.map((s, i) => [s, i]).filter(([s]) => s.kind === 'say' && s.scene === old.scene && s.ev === old.ev);
+    if (same.length) ni = same[Math.round(frac * (same.length - 1))][1];
+  } else if (old.kind === 'dir') ni = STEPS.findIndex(s => s.kind === 'dir' && s.scene === old.scene && s.ev === old.ev && !!s.post === !!old.post);
+  else ni = STEPS.findIndex(s => s.kind === old.kind && s.scene === old.scene);
+  go(ni < 0 ? Math.min(idx, LAST) : ni, false); syncMode();
+  toast(m === 'mod' ? 'Modern translation' : "Shakespeare's original", 1600);
+}
+const toggleMode = () => setMode(MODE === 'mod' ? 'orig' : 'mod');
+const toggleCast = () => { document.body.classList.toggle('nocast'); resize(); };
+$('mode').addEventListener('click', e => { toggleMode(); e.currentTarget.blur(); });   // blur: Space must keep meaning "next"
+
+function sceneStep(d) {                                         // jump to the start of the next / previous scene
+  const sc = Math.max(0, STEPS[idx].scene), start = sceneFirst[sc];
+  if (d > 0) go(sc + 1 < sceneFirst.length ? sceneFirst[sc + 1] : LAST, false);
+  else go(idx > start + 1 || sc === 0 ? start : sceneFirst[sc - 1], false);
+}
+
+/* ================================================================ game controller (Gamepad API)
+   Pair the controller in the operating system's Bluetooth settings, then press any button while this page is focused:
+   browsers only reveal a gamepad once it has been used. Standard layout (Xbox / PlayStation / Switch Pro / 8BitDo...). */
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const padState = {};
+let padKnown = false;
+function announcePad(gp) {
+  if (padKnown) return; padKnown = true;
+  const name = (gp.id || 'Controller').replace(/\s*\(.*$/, '').trim() || 'Controller';
+  toast('\ud83c\udfae ' + name + ' connected\nA next  \u00b7  B back  \u00b7  X original / modern  \u00b7  Y cast panel  \u00b7  LB / RB scene  \u00b7  Start index', 6500);
+  $('padhint').textContent = '  |  \ud83c\udfae A next · B back · X modern · Y panel · LB/RB scene · Start index';
+}
+function padRepeat(st, key, active, now) {                      // true on press, then auto-repeat while held
+  const r = st.rep[key] || (st.rep[key] = { on: false, t: 0 });
+  if (!active) { r.on = false; return false; }
+  if (!r.on) { r.on = true; r.t = now + 420; return true; }
+  if (now >= r.t) { r.t = now + 140; return true; }
+  return false;
+}
+function pollPads(now) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) {
+    if (!gp || !gp.connected) continue;
+    const pressed = gp.buttons.map(b => !!(b && b.pressed));
+    // first sight: remember what is already held, so a press that carried over from the previous page isn't replayed
+    const st = padState[gp.index] || (padState[gp.index] = { prev: pressed.slice(), rep: {} });
+    announcePad(gp);
+    const down = i => pressed[i], edge = i => pressed[i] && !st.prev[i], ax = gp.axes[0] || 0;
+    const fwd = padRepeat(st, 'f', down(PAD.RIGHT) || ax > .6, now), back = padRepeat(st, 'b', down(PAD.LEFT) || ax < -.6, now);
+    if (edge(PAD.A) || edge(PAD.RT) || fwd) next();
+    else if (edge(PAD.B) || edge(PAD.LT) || back) prev();
+    if (edge(PAD.RB)) sceneStep(1);
+    if (edge(PAD.LB)) sceneStep(-1);
+    if (edge(PAD.X)) toggleMode();
+    if (edge(PAD.Y)) toggleCast();
+    if (edge(PAD.START)) location.href = PLAY.index;
+    st.prev = pressed;
+  }
+}
+addEventListener('gamepadconnected', e => announcePad(e.gamepad));
+addEventListener('gamepaddisconnected', () => { padKnown = false; $('padhint').textContent = ''; toast('Controller disconnected', 2000); });
+
+/* ================================================================ input + loop */
+addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); }
+  else if (e.key >= '1' && e.key <= String(DATA.scenes.length)) go(sceneFirst[+e.key - 1], false);
+  else if (e.key === 't' || e.key === 'T') toggleMode();
+  else if (e.key === 'c' || e.key === 'C') toggleCast();
+  else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+$('game').addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('a, #bubble')) return;          // links, and the speech bubble (select text there, don't advance)
+  const sel = window.getSelection && window.getSelection();
+  if (sel && !sel.isCollapsed && sel.toString().trim()) return;            // just finished dragging a selection elsewhere
+  next();
+});
+
+function resize() {
+  const SIDE = document.body.classList.contains('nocast') ? 0 : 290 + 14;           // panel + gap, in stage units
+  U_PX = Math.max(.3, Math.min((innerWidth - 24) / (W + SIDE), (innerHeight - 70) / 540));
+  document.documentElement.style.setProperty('--u', U_PX + 'px');
+  placeBubble();
+}
+addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (typing && !typing.done) { typing.n += CPS * dt; if (typing.n >= typing.raw.length) { typing.n = typing.raw.length; typing.done = true; } paint(); }
+  pollPads(now); update(dt); render(now / 1000); placeBubble(); updateCast();
+  requestAnimationFrame(frame);
+}
+
+/* ================================================================ boot */
+for (const sc of DATA.scenes) {
+  const def = STAGING[sc.id], bd = BACKDROPS[def.bg](def.bgOpts);
+  const slots = def.slots || bd.slots || { front: FRONT, back: BACK };
+  const auto = def.auto === false ? {} : autoStage(sc, def, slots);
+  const cues = auto; for (const k of Object.keys(def.cues || {})) cues[k] = mergeCue(auto[k], def.cues[k]);
+  SCENE_DEFS[sc.id] = Object.assign(bd, { cues, y0: def.y0 || 455, speakers: def.speakers });
+}
+resize();
+const h = location.hash.slice(1);
+const start = h === 'end' ? LAST : /^scene\d+$/.test(h) ? sceneFirst[+h.slice(5) - 1] : parseInt(h, 10);
+go(Number.isFinite(start) ? start : 0, false); syncMode();
+requestAnimationFrame(frame);
+window.__othello = { go, next, prev, get STEPS() { return STEPS; }, get MODE() { return MODE; }, setMode, toggleMode, sceneStep, pollPads, actors, SCENE_DEFS, DATA, CHARS, speakerId };   // handy for debugging in the console
+})();
+</script>
+</body>
+</html>

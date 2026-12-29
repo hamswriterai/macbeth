@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Macbeth — played out in 2D</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #07070d; }
+  body { margin: 0; color: #cfd3f0; font: 18px/1.65 Georgia, "Times New Roman", serif; }
+  a { color: #9fb0ff; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px 80px; }
+  header { text-align: center; padding: 72px 0 36px; background: radial-gradient(ellipse at 50% 0, #1a2250 0, #07070d 70%); margin: 0 -24px; }
+  h1 { margin: 0; font-size: 64px; font-weight: 400; letter-spacing: .24em; color: #f1e6c6; padding-left: .24em; }
+  .sub { margin: 6px 0 0; font-size: 24px; color: #ffd866; letter-spacing: .08em; }
+  .by { margin: 14px 0 0; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #7c84b8; letter-spacing: .12em; text-transform: uppercase; }
+  .cta { margin: 34px 0 0; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 26px; border: 2px solid #ffd866; border-radius: 10px; color: #ffd866; text-decoration: none; background: #0d1352; font-size: 20px; }
+  .btn:hover { background: #17205f; }
+  .btn.alt { border-color: #5a66b0; color: #b8c2f4; background: transparent; }
+  #resume { display: none; }
+  h2 { margin: 56px 0 6px; font-size: 30px; font-weight: 400; color: #f1e6c6; letter-spacing: .04em; }
+  h2 + .lede { margin-top: 0; color: #8e98d6; font-size: 16px; font-style: italic; }
+  h3 { margin: 26px 0 4px; font-size: 20px; color: #ffd866; font-weight: 400; }
+  p { margin: 12px 0; }
+  ul { padding-left: 22px; } li { margin: 6px 0; }
+  .card { background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 18px 22px; margin: 14px 0; }
+  .acts { display: grid; gap: 14px; }
+  .act { display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start; background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 18px 22px; }
+  .act .no { font-size: 46px; line-height: 1; color: #ffd866; text-align: center; letter-spacing: .02em; }
+  .act .no small { display: block; font: 11px/1.2 ui-monospace, Menlo, monospace; color: #7c84b8; letter-spacing: .14em; margin-bottom: 6px; }
+  .act h3 { margin: 0; font-size: 22px; color: #f1e6c6; }
+  .act h3 a { color: inherit; text-decoration: none; } .act h3 a:hover { color: #ffd866; }
+  .act p { margin: 6px 0 10px; font-size: 16.5px; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 8px; font: 13px/1.3 ui-monospace, Menlo, Consolas, monospace; }
+  .scenes a { text-decoration: none; padding: 5px 10px; border: 1px solid #2b3470; border-radius: 6px; color: #9fb0ff; background: #080c28; }
+  .scenes a:hover { border-color: #ffd866; color: #ffd866; }
+  .done { color: #7bd88f; font: 12px ui-monospace, Menlo, monospace; margin-left: 10px; letter-spacing: .08em; }
+  .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .who { display: flex; gap: 14px; background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 12px 14px; font-size: 15.5px; line-height: 1.45; }
+  .who img { width: 60px; height: 72px; flex: none; image-rendering: pixelated; background: #070a22; border-radius: 6px; }
+  .who b { display: block; color: #f1e6c6; font-size: 17px; } .who i { color: #8e9ad8; display: block; font-size: 14px; margin-bottom: 3px; }
+  details { background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 14px 22px; margin: 16px 0; }
+  summary { cursor: pointer; color: #ffd866; font-size: 19px; }
+  details[open] summary { margin-bottom: 8px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 16px; }
+  kbd { font: 13px ui-monospace, Menlo, monospace; background: #151b4a; border: 1px solid #343e8a; border-bottom-width: 3px; border-radius: 5px; padding: 1px 8px; color: #e9ecff; white-space: nowrap; }
+  a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 3px solid #ffd866; outline-offset: 3px; border-radius: 6px; }
+  .pad { color: #7ad6c0; }
+  footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid #1e2660; font-size: 14.5px; color: #7c84b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 style="font-size:64px">MACBETH</h1>
+  <div class="sub">The Tragedy of Macbeth</div>
+  <div class="by">William Shakespeare · played out in 2D</div>
+  <div class="cta">
+    <a class="btn" id="resume" href="#"></a>
+    <a class="btn" href="macbeth-act1.html">Begin at Act I</a>
+    <a class="btn alt" href="#before">Before you start</a>
+    <a class="btn alt" href="plays.html">All plays</a>
+    <a class="btn alt" href="plays.html">All plays</a>
+  </div>
+</header>
+
+<p style="margin-top:34px">Macbeth is the shortest of Shakespeare's tragedies, and one of the fastest: a brave soldier is told he will be king, and within a few hours he has begun to act on it. This edition lets you read it like a story. Characters walk on and off a small stage, and every speech appears in a bubble, in <strong>Shakespeare's exact words</strong>, one press of <kbd>Space</kbd> at a time. If the language gets in the way, one button switches any speech to a <strong>modern-English paraphrase</strong> and back again. It's meant to make the play easier to follow, not to replace the text.</p>
+
+<h2 id="before">Before you start</h2>
+<p class="lede">A few minutes of context, with no spoilers beyond the first act.</p>
+
+<h3>The setting</h3>
+<p>The play is set in <strong>Scotland</strong> in the eleventh century, a country of clans, thanes (lords) and kings who are chosen from within one family, and who often do not die in their beds. The scenes move between the King's camp and palace at Forres, <strong>Macbeth's castle at Inverness</strong>, a lonely heath, Macduff's castle at Fife, the English court, and, at the end, the fortress of Dunsinane. Shakespeare wrote it around 1606, soon after James I (who counted Banquo among his ancestors, and who was interested in witchcraft) became King of both Scotland and England. His source was Holinshed's <em>Chronicles</em>.</p>
+
+<h3>The situation</h3>
+<p><strong>King Duncan</strong> is old, gentle and well loved. Scotland has just beaten an invasion, and the heroes of the day are two of his generals, <strong>Macbeth</strong> and <strong>Banquo</strong>. On their way home, they meet three strange women with a message for each of them. What Macbeth does about his is the play.</p>
+
+<h3>Things that make it easier to follow</h3>
+<ul>
+  <li><strong>Thanes.</strong> A <em>thane</em> is a Scottish lord, who holds his lands from the king. Macbeth begins as Thane of Glamis. Later in the play, people are known by their lands: <em>Cawdor</em>, <em>Fife</em> (Macduff), <em>Ross</em>, <em>Lennox</em>, and so on.</li>
+  <li><strong>The witches.</strong> Shakespeare calls them the <em>Weird Sisters</em>: &ldquo;weird&rdquo; here comes from the old word for fate. They speak in short, rhymed lines, and they tend to say things that are true in a way nobody expects. Listen carefully to what they say, and to what they don't.</li>
+  <li><strong>Verse and prose.</strong> Most of the play is unrhymed verse in lines of ten syllables, which the player keeps line by line. The Porter and the sleepwalking scene are in prose, and the witches use short rhyming lines.</li>
+  <li><strong>Kinds of speech.</strong> An <em>aside</em> is said to the audience and not heard by the others on stage; the player marks these in italics. A <em>soliloquy</em> is a speech by one person alone, thinking out loud.</li>
+  <li><strong>Blood, sleep, and darkness.</strong> The play comes back again and again to a few images: blood that won't wash off, sleep that won't come, and night that seems to last too long. They are worth watching for.</li>
+  <li><strong>&ldquo;The Scottish play.&rdquo;</strong> Actors have a superstition that saying the name <em>Macbeth</em> inside a theatre brings bad luck. It is perfectly safe to read it on a screen.</li>
+  <li><strong>The old language.</strong> Words like <em>thou/thee</em> (you), <em>hath</em> (has), <em>anon</em> (soon) and <em>ere</em> (before) look strange for a page or two, then stop being strange. If a word defeats you, select it in the bubble and look it up.</li>
+</ul>
+
+<h3>Themes to carry with you</h3>
+<p>Ambition, and what one is willing to pay for it; how a single decision makes the next one easier; guilt; the difference between being a king and being a good king; whether the future is fixed, or only foretold; and the strain of a marriage in which each tries to keep the other going. You don't need to look for these. They will find you.</p>
+
+<h2 id="acts">The five acts</h2>
+<p class="lede">Each card gives a spoiler-free taste of what to expect. Jump straight to any scene.</p>
+<div class="acts">
+<div class="act" data-act="1"><div class="no"><small>ACT</small>I</div><div><h3><a href="macbeth-act1.html">Three women on a heath</a></h3><p>A victorious general is told what he will become, and goes home to a wife who has already made up her mind.</p><div class="scenes"><a href="macbeth-act1.html#scene1">1 &middot; An open Place</a><a href="macbeth-act1.html#scene2">2 &middot; A Camp near Forres</a><a href="macbeth-act1.html#scene3">3 &middot; A heath</a><a href="macbeth-act1.html#scene4">4 &middot; Forres</a><a href="macbeth-act1.html#scene5">5 &middot; Inverness</a><a href="macbeth-act1.html#scene6">6 &middot; The same</a><a href="macbeth-act1.html#scene7">7 &middot; The same</a></div></div></div>
+<div class="act" data-act="2"><div class="no"><small>ACT</small>II</div><div><h3><a href="macbeth-act2.html">The night of the knife</a></h3><p>Everyone in the castle is asleep except the two who aren’t, and then someone starts knocking.</p><div class="scenes"><a href="macbeth-act2.html#scene1">1 &middot; Inverness</a><a href="macbeth-act2.html#scene2">2 &middot; The same</a><a href="macbeth-act2.html#scene3">3 &middot; The same</a><a href="macbeth-act2.html#scene4">4 &middot; The same</a></div></div></div>
+<div class="act" data-act="3"><div class="no"><small>ACT</small>III</div><div><h3><a href="macbeth-act3.html">The feast</a></h3><p>Macbeth has what he wanted, and finds out how much more it takes to keep it.</p><div class="scenes"><a href="macbeth-act3.html#scene1">1 &middot; Forres</a><a href="macbeth-act3.html#scene2">2 &middot; The same</a><a href="macbeth-act3.html#scene3">3 &middot; The same</a><a href="macbeth-act3.html#scene4">4 &middot; The same</a><a href="macbeth-act3.html#scene5">5 &middot; The heath</a><a href="macbeth-act3.html#scene6">6 &middot; Forres</a></div></div></div>
+<div class="act" data-act="4"><div class="no"><small>ACT</small>IV</div><div><h3><a href="macbeth-act4.html">The cauldron</a></h3><p>A king goes to the witches for answers, and an exile in England is asked to come home.</p><div class="scenes"><a href="macbeth-act4.html#scene1">1 &middot; A dark Cave</a><a href="macbeth-act4.html#scene2">2 &middot; Fife</a><a href="macbeth-act4.html#scene3">3 &middot; England</a></div></div></div>
+<div class="act" data-act="5"><div class="no"><small>ACT</small>V</div><div><h3><a href="macbeth-act5.html">Dunsinane</a></h3><p>The armies gather, the castle waits, and a promise made on a heath comes due.</p><div class="scenes"><a href="macbeth-act5.html#scene1">1 &middot; Dunsinane</a><a href="macbeth-act5.html#scene2">2 &middot; The Country near Dunsinane</a><a href="macbeth-act5.html#scene3">3 &middot; Dunsinane</a><a href="macbeth-act5.html#scene4">4 &middot; Country near Dunsinane: a Wood in view</a><a href="macbeth-act5.html#scene5">5 &middot; Dunsinane</a><a href="macbeth-act5.html#scene6">6 &middot; The same</a><a href="macbeth-act5.html#scene7">7 &middot; The same</a><a href="macbeth-act5.html#scene8">8 &middot; The same</a></div></div></div>
+</div>
+
+<h2 id="cast">The cast</h2>
+<p class="lede">The people you'll meet most. Inside the player, a panel beside the stage shows who is on stage and who is speaking.</p>
+<div class="cast" id="cast"></div>
+
+<h2>The whole story, in brief</h2>
+<details>
+  <summary>Full plot summary (spoilers!)</summary>
+  <p><strong>Act I.</strong> Three witches plan to meet Macbeth. At Duncan's camp, a wounded captain reports that Macbeth and Banquo have beaten the rebels and a Norwegian invasion, and Macbeth is given the traitor Cawdor's title. On the heath the witches hail Macbeth as Thane of Glamis, Thane of Cawdor, and &ldquo;king hereafter&rdquo;, and tell Banquo that his heirs will be kings. Almost at once Ross arrives to say that Macbeth is Thane of Cawdor, and Macbeth begins to think about the rest. Duncan names his son Malcolm as heir, and says he will visit Macbeth's castle. Lady Macbeth hears the news by letter, calls on dark spirits to take away her gentleness, and persuades her wavering husband to kill the King that night.</p>
+  <p><strong>Act II.</strong> Macbeth sees a dagger in the air, and goes to Duncan's chamber. Lady Macbeth has drugged the guards, and she finishes the job by smearing them with blood. A porter, grumbling at the knocking, lets in Macduff, who discovers the body. Macbeth kills the guards &ldquo;in his fury&rdquo;. Malcolm and Donalbain, afraid, flee to England and Ireland, which makes them look guilty, and Macbeth is crowned.</p>
+  <p><strong>Act III.</strong> Macbeth, now king, is uneasy about the witches' prophecy for Banquo's children. He hires murderers, who kill Banquo but let his son Fleance escape. At a banquet, Banquo's ghost appears and sits in Macbeth's place; only Macbeth can see it, and his reaction ends the feast. Macduff has refused to come, and Macbeth resolves to visit the witches again.</p>
+  <p><strong>Act IV.</strong> In their cave, the witches show Macbeth three apparitions: beware Macduff; no man born of woman can harm him; he will not be beaten until Birnam Wood comes to Dunsinane Hill. Then they show a line of eight kings, the last carrying a mirror, followed by Banquo. Macbeth orders Macduff's family killed. In England, Malcolm tests Macduff's loyalty before accepting him, and King Edward lends an army under Siward. Ross brings Macduff the news of his wife and children.</p>
+  <p><strong>Act V.</strong> A doctor and a gentlewoman watch Lady Macbeth sleepwalk, trying to wash imaginary blood from her hands and recalling what was done. As the English army advances, Malcolm orders every soldier to cut a bough from Birnam Wood to hide the army's numbers. Macbeth is told the Queen is dead and says that life is &ldquo;a tale told by an idiot&rdquo;. When he is told that the wood is moving, he goes out to fight. He kills young Siward, but at last meets Macduff, who was &ldquo;from his mother's womb untimely ripp'd&rdquo;. Macbeth fights and is killed, and Malcolm is hailed as King of Scotland.</p>
+</details>
+
+<h2 id="how">How the player works</h2>
+<div class="card">
+  <div class="keys">
+    <div><kbd>Space</kbd> <kbd>→</kbd> <kbd>click</kbd></div><div>Finish the line being typed; press again for the next. The last press of an act moves on to the next act.</div>
+    <div><kbd>←</kbd> <kbd>Backspace</kbd></div><div>Step back. At the very start of an act, goes to the end of the previous one.</div>
+    <div><kbd>1</kbd> … <kbd>8</kbd></div><div>Jump to that scene of the current act.</div>
+    <div><kbd>T</kbd> or the <em>Original | Modern</em> button</div><div>Switch the dialogue between Shakespeare's words and a modern-English paraphrase. Your place in the speech is kept, and so is your choice, in every act.</div>
+    <div><kbd>C</kbd></div><div>Hide or show the “who's on stage” panel.</div>
+    <div><kbd>F</kbd></div><div>Fullscreen.</div>
+  </div>
+  <h3 style="margin-top:22px">With a game controller</h3>
+  <p style="font-size:16px">Pair your controller in your computer's Bluetooth settings, open this page, and press any button once (browsers only notice a controller after it has been used). Then:</p>
+  <div class="keys pad">
+    <div><kbd>A</kbd> <kbd>D-pad →</kbd> <kbd>RT</kbd></div><div>Next &nbsp;(hold <kbd>D-pad →</kbd> or the left stick to keep going)</div>
+    <div><kbd>B</kbd> <kbd>D-pad ←</kbd> <kbd>LT</kbd></div><div>Back</div>
+    <div><kbd>X</kbd></div><div>Original / modern English</div>
+    <div><kbd>Y</kbd></div><div>Show or hide the cast panel</div>
+    <div><kbd>LB</kbd> <kbd>RB</kbd></div><div>Previous / next scene</div>
+    <div><kbd>Start</kbd></div><div>Back to this index</div>
+  </div>
+  <p style="font-size:16px">On this page, the D-pad moves between links and <kbd>A</kbd> opens the highlighted one. (PlayStation buttons: ✕ = A, ○ = B, □ = X, △ = Y. Switch layouts are usually the same positions: B = A, A = B, Y = X, X = Y.)</p>
+  <p style="font-size:16px;margin-bottom:0">Your place is remembered in this browser, so you can close the tab and pick up later from here. The staging (who stands where, who falls, who carries a torch) is my interpretation. The words are not.</p>
+</div>
+
+<footer>
+  The original text is <em>The Tragedy of Macbeth</em> from <a href="https://www.gutenberg.org/ebooks/1533">Project Gutenberg</a> (#1533), in the public domain. The modern-English paraphrase of each speech was supplied with the project. The pixel characters, staging, cast descriptions, and this introduction were written for this project and are not part of Shakespeare's text.
+</footer>
+</div>
+
+<script>
+(() => {
+/* Shared by the game pages and the index: the cast's look, and how to draw one sprite. */
+const U = 3;   // size of one sprite "pixel" on the 960x540 stage
+
+const CHARS = {
+  // ---- Venice
+  rod:   { name: 'Roderigo', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#3b5ba8', trim: '#e8d27a', pants: '#2a2f55', hat: 'plume', hatc: '#2c3d78', sword: true },
+  iago:  { name: 'Iago', skin: '#dcb78d', hair: '#2a1c14', style: 'short', beard: '#2a1c14', goatee: true, top: '#2f6b4a', trim: '#c9a24a', pants: '#3a2a20', cloak: '#4a3626', sword: true },
+  bra:   { name: 'Brabantio', skin: '#e6c7a2', hair: '#c9c9d2', style: 'bald', beard: '#e8e8ee', robe: true, top: '#6a2f8a', trim: '#e8d27a', hat: 'senator', hatc: '#1d1230' },
+  oth:   { name: 'Othello', skin: '#6e4528', hair: '#17110e', style: 'short', top: '#f0efe8', trim: '#d4a82e', belt: '#d4a82e', pants: '#2b2f45', cloak: '#a8262e', sword: true },
+  cas:   { name: 'Cassio', skin: '#ebcaa5', hair: '#5a3a22', style: 'short', top: '#b7342f', trim: '#e8d27a', pants: '#2f3350', sword: true },
+  des:   { name: 'Desdemona', skin: '#f3d6bb', hair: '#b9823c', style: 'long', robe: true, top: '#f4efe6', trim: '#7aa0d8', belt: '#7aa0d8' },
+  duke:  { name: 'Duke', skin: '#e6c7a2', hair: '#d8d8e0', style: 'short', beard: '#d8d8e0', robe: true, top: '#b8302b', trim: '#e8c24a', hat: 'corno', hatc: '#b8302b' },
+  sen1:  { name: 'First Senator', short: 'Senator', skin: '#e0bf9a', hair: '#8e8e9a', style: 'bald', beard: '#8e8e9a', robe: true, top: '#7a2a3a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  sen2:  { name: 'Second Senator', short: 'Senator', skin: '#dcb995', hair: '#4b4038', style: 'short', robe: true, top: '#2f3f7a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  // ---- Cyprus and the rest of the household
+  emi:   { name: 'Emilia', skin: '#e9c9a6', hair: '#3b2a20', style: 'long', robe: true, top: '#8a4a36', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  mon:   { name: 'Montano', skin: '#dcb68c', hair: '#9a9aa6', style: 'short', beard: '#9a9aa6', top: '#2f5a4a', trim: '#c8b060', pants: '#2a2f2a', cloak: '#3a4a3a', sword: true },
+  bia:   { name: 'Bianca', skin: '#f0d0b0', hair: '#2a1810', style: 'long', robe: true, top: '#d0602f', trim: '#f0c860', belt: '#f0c860' },
+  gra:   { name: 'Gratiano', skin: '#e2c29c', hair: '#a8a8b4', style: 'bald', beard: '#a8a8b4', robe: true, top: '#2f4a8a', trim: '#d8c070', hat: 'senator', hatc: '#1a1a2a' },
+  lod:   { name: 'Lodovico', skin: '#e6c7a2', hair: '#3a2a20', style: 'short', top: '#4a2f6a', trim: '#e0c870', belt: '#e0c870', pants: '#1f1a2a', cloak: '#2a2038', hat: 'plume', hatc: '#241a3a', sword: true },
+  clown: { name: 'Clown', skin: '#e6c7a2', hair: '#8a3a2a', style: 'short', top: '#c8432f', trim: '#f0c030', belt: '#f0c030', pants: '#2f5fa8', hat: 'jester', hatc: '#2f9a5a' },
+  herald:{ name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  // ---- crowd and extras (grouped into one card in the cast panel)
+  off1:  { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  off2:  { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co1:   { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co2:   { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  g1:    { name: 'Officer', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g2:    { name: 'Officer', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g3:    { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g4:    { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  sv1:   { name: 'Servant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#8a6f4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  sv2:   { name: 'Servant', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#7a7f5a', trim: '#aaa86a', pants: '#3a3024', hat: 'cap', hatc: '#4e5238' },
+  att1:  { name: 'Attendant', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#4f5d7a', trim: '#aab6d8', pants: '#2a2f40', hat: 'cap', hatc: '#34405a' },
+  att2:  { name: 'Attendant', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#4f6a5a', trim: '#aad8c0', pants: '#2a3a30', hat: 'cap', hatc: '#34503f' },
+  att3:  { name: 'Attendant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#7a5f7a', trim: '#d8b8d8', pants: '#2f2a3a', hat: 'cap', hatc: '#4e3a50' },
+  gen1:  { name: 'Gentleman', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', hat: 'cap', hatc: '#2a4a64' },
+  gen2:  { name: 'Gentleman', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#8a5a3a', trim: '#d8c070', pants: '#2f2a24', hat: 'cap', hatc: '#5a3a24' },
+  gen3:  { name: 'Gentleman', skin: '#e6c7a2', hair: '#7a5a3a', style: 'short', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', hat: 'cap', hatc: '#3a5a2a' },
+  gen4:  { name: 'Gentleman', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#3a2a30', hat: 'cap', hatc: '#5a2434' },
+  mus1:  { name: 'Musician', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#6a4a8a', trim: '#e0c870', pants: '#2a2438', hat: 'beret', hatc: '#4a2f6a' },
+  mus2:  { name: 'Musician', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#3a6a6a', trim: '#e0c870', pants: '#243434', hat: 'beret', hatc: '#2a4a4a' },
+  mus3:  { name: 'Musician', skin: '#e6c7a2', hair: '#8a5a2a', style: 'short', top: '#8a6a3a', trim: '#e0c870', pants: '#34281a', hat: 'beret', hatc: '#5a4224' },
+  ppl1:  { name: 'Townsman', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#a07a4a', trim: '#c8aa78', pants: '#3a2c20', hat: 'cap', hatc: '#6a4a2a' },
+  ppl2:  { name: 'Townswoman', skin: '#e6c7a2', hair: '#4a2a1a', style: 'long', robe: true, top: '#a84a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  ppl3:  { name: 'Townsman', skin: '#dcb68c', hair: '#7a5a3a', style: 'short', top: '#5a7a8a', trim: '#aac0c8', pants: '#2a3238', hat: 'cap', hatc: '#34505a' },
+  sailor:{ name: 'Sailor', skin: '#d7ad84', hair: '#6a4a2a', style: 'short', top: '#e8e6dc', trim: '#2f4f8f', pants: '#2f4f8f', hat: 'sailor' },
+  mess:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'plume', hatc: '#6a4a2a' },
+};
+
+// Plays add their own hats / hand-held props here:  HATS.name = (R, s) => {...};  PROPS.name = (R, s) => {...}   (R(x, y, w, h, colour) in sprite pixels)
+const HATS = {}, PROPS = {};
+
+function shade(h, a) {
+  const n = parseInt(h.slice(1), 16);
+  const c = s => Math.max(0, Math.min(255, ((n >> s) & 255) + a));
+  return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1);
+}
+
+/* Draw one character on canvas context `c`.
+   a: { spec, x, y (feet), face (+1/-1), alpha, phase, walking, speaking, drawn, torch, lying, mode }
+   lights: array; torches push a glow into it. */
+function drawActor(c, a, t, lights) {
+  const s = a.spec;
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x * U, y * U, w * U, h * U); };
+  c.save(); c.globalAlpha = a.alpha * (s.ghost ? .55 : 1);
+  const sw = a.walking ? Math.sin(a.phase) : 0;
+  const talk = a.speaking && Math.sin(t * 11) > 0;
+  const bob = a.lying ? 0 : a.walking ? -Math.abs(Math.sin(a.phase)) * 2 : (a.speaking && Math.sin(t * 5) > .75 ? -2 : 0);
+  if (a.lying) {                                  // lying on the floor (or a bed): rotate the whole figure
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(a.x, a.y + 2, 46, 8, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x - 44 * a.face), Math.round(a.y - 14)); c.scale(a.face, 1); c.rotate(Math.PI / 2);
+  } else {
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(a.x, a.y, 8 * U, 2.2 * U, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x), Math.round(a.y + bob)); c.scale(a.face, 1);
+  }
+  if (s.cloak) { R(-6, -14, 12, 12, s.cloak); R(-6, -3, 12, 1, shade(s.cloak, -30)); }
+  if (s.robe) {
+    R(-6, -9, 12, 9, s.top); R(-6, -1, 12, 1, s.trim); R(-1, -9, 2, 8, shade(s.top, 25));
+    const f = sw > .3 ? 1 : 0; R(-3 + f, 0, 3, 1, '#1c1a1a'); R(1 - f, 0, 3, 1, '#1c1a1a');
+  } else {
+    const l = sw > .35 ? -1 : 0, r = sw < -.35 ? -1 : 0;
+    R(-4, -5 + l, 3, 4, s.pants); R(1, -5 + r, 3, 4, s.pants);
+    R(-4, -1 + l, 3, 1, '#1c1a1a'); R(1, -1 + r, 3, 1, '#1c1a1a');
+  }
+  R(-5, -14, 10, 9, s.top); R(-3, -14, 6, 1, s.trim); R(-5, -6, 10, 1, s.belt || s.trim);
+  if (s.sword && !a.drawn && !s.robe) R(-7, -9, 1, 6, '#6a5a44');            // scabbard
+  const ar = sw * 1.2 | 0;
+  const gesture = talk && a.mode !== 'window' && !a.torch && !a.drawn && !a.lying && !s.prop;
+  R(-7, -13 - ar, 2, 7, s.top); R(-7, -6 - ar, 2, 2, s.skin);
+  if (a.drawn)       { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -28, 1, 16, '#e6edf5'); R(6, -12, 3, 1, '#c8a02a'); R(7, -11, 1, 3, '#5a3b1f'); }
+  else if (a.torch)  { R(5, -13, 2, 5, s.top); R(5, -8, 2, 2, s.skin); R(7, -24, 1, 17, '#5a3b1f');
+                       const fl = 3 + (Math.random() * 2 | 0); R(6, -24 - fl, 3, fl + 1, '#ff8a1e'); R(7, -24 - fl + 1, 1, fl, '#ffe27a');
+                       if (!a.lying) lights.push({ x: a.x + 7 * U * a.face, y: a.y - 26 * U, r: 100, c: '255,170,70', a: .26 }); }
+  else if (PROPS[s.prop]) { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); PROPS[s.prop](R, s); }
+  else if (s.prop === 'trumpet') { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -20, 9, 2, '#e8c24a'); R(15, -23, 3, 8, '#f0d060'); }
+  else if (gesture)  { R(5, -18, 2, 6, s.top); R(5, -20, 2, 2, s.skin); }
+  else               { R(5, -13 + ar, 2, 7, s.top); R(5, -6 + ar, 2, 2, s.skin); }
+  // head
+  R(-5, -23, 10, 9, s.skin);
+  const hair = s.hair;
+  if (s.style === 'long') { R(-6, -22, 4, 14, hair); R(-5, -25, 10, 3, hair); R(-2, -23, 6, 1, hair); }
+  else if (s.style === 'bald') { R(-5, -24, 10, 1, hair); R(-5, -23, 2, 5, hair); }
+  else { R(-5, -25, 10, 3, hair); R(-5, -22, 3, 5, hair); }
+  if (s.beard) { if (s.goatee) { R(1, -17, 4, 1, s.beard); R(2, -15, 3, 3, s.beard); } else { R(1, -17, 4, 1, s.beard); R(-2, -15, 7, 4, s.beard); } }
+  R(0, -19, 1, 2, '#16121a'); R(3, -19, 1, 2, '#16121a'); R(5, -17, 1, 2, shade(s.skin, -28));
+  if (talk) R(2, -16, 2, 2, '#5e1f1f'); else if (!s.beard) R(2, -16, 2, 1, shade(s.skin, -45));
+  switch (s.hat) {
+    case 'cap':     R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'beret':   R(-6, -26, 12, 3, s.hatc); R(-4, -28, 8, 2, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'coif':    R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 12, s.hatc); R(-6, -22, 2, 1, shade(s.hatc, -20)); break;
+    case 'jester':  R(-6, -27, 12, 3, s.hatc); R(-8, -31, 3, 5, s.hatc); R(5, -31, 3, 5, '#f0c030'); R(-9, -33, 2, 2, '#ffe060'); R(7, -33, 2, 2, '#ffe060'); break;
+    case 'plume':   R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); R(-8, -32, 2, 7, '#f2f2f2'); R(-9, -33, 2, 3, '#dcdcdc'); break;
+    case 'senator': R(-6, -26, 12, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); break;
+    case 'corno':   R(-5, -27, 10, 4, s.hatc); R(-6, -24, 12, 1, '#e8c24a'); R(-8, -31, 4, 6, s.hatc); R(-9, -32, 2, 2, '#e8c24a'); R(-5, -27, 10, 1, '#d8584a'); break;
+    case 'helm':    R(-6, -28, 12, 5, '#8f98a8'); R(-6, -24, 12, 1, '#5d6676'); R(-1, -31, 2, 3, '#b8302b'); R(4, -23, 1, 4, '#8f98a8'); break;
+    case 'sailor':  R(-6, -27, 12, 3, '#2f4f8f'); R(-6, -24, 12, 1, '#f4f4f4'); break;
+    case 'crown':   R(-6, -27, 12, 3, '#e8c24a'); R(-6, -30, 3, 3, '#e8c24a'); R(-1, -31, 3, 4, '#e8c24a'); R(3, -30, 3, 3, '#e8c24a'); R(-1, -27, 2, 2, '#c8243a'); R(-6, -25, 12, 1, '#b8921e'); break;
+    case 'coronet': R(-6, -27, 12, 2, '#d8d8e4'); R(-6, -29, 2, 2, '#d8d8e4'); R(-1, -30, 2, 3, '#d8d8e4'); R(4, -29, 2, 2, '#d8d8e4'); R(-6, -25, 12, 1, '#9a9ab0'); break;
+    case 'mitre':   R(-6, -27, 12, 3, s.hatc); R(-5, -31, 10, 4, s.hatc); R(-3, -35, 6, 4, s.hatc); R(-1, -34, 2, 3, '#e8c24a'); R(-2, -33, 4, 1, '#e8c24a'); R(-6, -25, 12, 1, '#e8c24a'); break;
+    case 'hood':    R(-6, -27, 12, 4, s.hatc); R(-7, -24, 2, 8, s.hatc); R(5, -24, 2, 8, s.hatc); break;
+    case 'straw':   R(-8, -26, 16, 2, '#d8b860'); R(-5, -29, 10, 3, '#e6c878'); R(-5, -27, 10, 1, '#8a6a30'); break;
+    default: if (HATS[s.hat]) HATS[s.hat](R, s); break;
+    case 'veil':    R(-6, -26, 12, 3, s.hatc); R(-7, -23, 3, 15, s.hatc); R(4, -23, 3, 12, s.hatc); R(-4, -28, 8, 2, '#e8c24a'); break;
+  }
+  c.restore();
+}
+
+/* Macbeth's company, added to the shared roster (see ../sprites.js for the drawing code and the notation). */
+HATS.bonnet = (R, s) => { R(-6, -27, 12, 3, s.hatc); R(-7, -25, 14, 2, s.hatc); R(-1, -30, 3, 3, '#c8243a'); R(-6, -25, 12, 1, shade(s.hatc, -25)); };   // Highland bonnet with a toorie
+HATS.kerchief = (R, s) => { R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 9, s.hatc); R(4, -24, 3, 6, s.hatc); R(-4, -28, 8, 2, s.hatc); };                  // ragged head-cloth
+HATS.witch = (R, s) => { R(-8, -26, 16, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); R(-3, -33, 6, 4, s.hatc); R(-1, -36, 3, 3, s.hatc); };               // a crooked cone
+PROPS.bough = (R, s) => { R(6, -36, 2, 17, '#5a3a1c'); R(2, -42, 10, 7, '#2f7a3a'); R(0, -39, 5, 4, '#3f9a4a'); R(9, -40, 5, 4, '#256a30'); R(5, -45, 4, 4, '#3f9a4a'); };
+PROPS.tree = (R, s) => { R(6, -30, 2, 12, '#6a4a2a'); R(3, -35, 8, 6, '#3f9a4a'); R(1, -32, 4, 3, '#2f7a3a'); };
+PROPS.bloody = (R, s) => { R(6, -28, 1, 10, '#b8c0cc'); R(6, -28, 1, 3, '#a8141c'); R(5, -19, 3, 1, '#c8a02a'); };              // a bloody dagger
+
+Object.assign(CHARS, {
+  // ---- the Weird Sisters
+  w1:   { name: 'First Witch', short: 'Witch', skin: '#b4b89c', hair: '#8a8a86', style: 'long', robe: true, top: '#3a2f3a', trim: '#6a5a6a', belt: '#4a3a4a', hat: 'kerchief', hatc: '#2a2230' },
+  w2:   { name: 'Second Witch', short: 'Witch', skin: '#a8b498', hair: '#6a6a66', style: 'long', robe: true, top: '#2f3a34', trim: '#5a6a5a', belt: '#3a4a3a', hat: 'witch', hatc: '#1f2622' },
+  w3:   { name: 'Third Witch', short: 'Witch', skin: '#bcb8a0', hair: '#9a9a96', style: 'long', robe: true, top: '#3a2a2a', trim: '#6a4a4a', belt: '#4a3030', hat: 'hood', hatc: '#2a1c1c' },
+  hec:  { name: 'Hecate', skin: '#c8c0d4', hair: '#e8e8f0', style: 'long', robe: true, top: '#4a2a6a', trim: '#c8a8e8', belt: '#c8a8e8', hat: 'witch', hatc: '#2f1a4a' },
+  // ---- the royal house
+  dun:  { name: 'Duncan', skin: '#e4c8a8', hair: '#eeeeee', style: 'bald', beard: '#eeeeee', robe: true, top: '#e8e2d0', trim: '#c8243a', belt: '#e8c24a', hat: 'crown' },
+  mal:  { name: 'Malcolm', skin: '#ecd0b0', hair: '#9a5a2a', style: 'short', top: '#2f5f8f', trim: '#e8d27a', belt: '#e8d27a', pants: '#2a2f45', cloak: '#6a1f2a', sword: true },
+  malk: { name: 'King Malcolm', short: 'Malcolm', skin: '#ecd0b0', hair: '#9a5a2a', style: 'short', robe: true, top: '#2f5f8f', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  don:  { name: 'Donalbain', skin: '#ecd0b0', hair: '#c88a3a', style: 'short', top: '#4a7a4a', trim: '#e8d27a', pants: '#2a3a2a', cloak: '#3a5a3a', sword: true },
+  // ---- the thanes
+  mac:  { name: 'Macbeth', skin: '#e2bf9a', hair: '#4a2a16', style: 'short', beard: '#4a2a16', top: '#3a4a3a', trim: '#c8a24a', belt: '#c8a24a', pants: '#2a2a2a', cloak: '#6a1f2a', sword: true, hat: 'bonnet', hatc: '#2a3a2a' },
+  mack: { name: 'King Macbeth', short: 'Macbeth', skin: '#dcb792', hair: '#3a2214', style: 'short', beard: '#3a2214', robe: true, top: '#4a1620', trim: '#e8c24a', belt: '#e8c24a', cloak: '#2a0f16', hat: 'crown', sword: true },
+  macb: { name: 'Macbeth', skin: '#dcb792', hair: '#3a2214', style: 'short', beard: '#3a2214', top: '#3a4a3a', trim: '#c8a24a', belt: '#c8a24a', pants: '#2a2a2a', cloak: '#6a1f2a', hat: 'bonnet', hatc: '#2a3a2a' },
+  ban:  { name: 'Banquo', skin: '#dcb68c', hair: '#3a2a1c', style: 'short', beard: '#3a2a1c', top: '#6a5a3a', trim: '#c8b060', belt: '#c8b060', pants: '#2a2a22', cloak: '#3a4a3a', sword: true, hat: 'bonnet', hatc: '#4a3a24' },
+  banG: { name: 'Ghost of Banquo', short: 'Banquo', skin: '#cfd4d8', hair: '#4a4a52', style: 'short', beard: '#4a4a52', top: '#8a8a7a', trim: '#a8a888', belt: '#a8a888', pants: '#4a4a46', cloak: '#5a6a6a', ghost: true, hat: 'bonnet', hatc: '#5a5a50' },
+  fle:  { name: 'Fleance', skin: '#ecd0b0', hair: '#7a4a22', style: 'short', top: '#7a6a4a', trim: '#c8b060', pants: '#3a3022', hat: 'cap', hatc: '#4a3a24', sword: true },
+  mcd:  { name: 'Macduff', skin: '#d8b48c', hair: '#8a3a1a', style: 'short', beard: '#8a3a1a', top: '#8a4a2a', trim: '#d8b060', belt: '#d8b060', pants: '#3a2a20', cloak: '#3a2a1c', sword: true, hat: 'bonnet', hatc: '#5a3a24' },
+  len:  { name: 'Lennox', skin: '#e2c09c', hair: '#5a4a3a', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', cloak: '#2a4a64', sword: true },
+  ross: { name: 'Ross', skin: '#ecd0b0', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#2f2a30', cloak: '#4a2434', sword: true },
+  ang:  { name: 'Angus', skin: '#dcb68c', hair: '#c8b078', style: 'short', beard: '#c8b078', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', cloak: '#3a5a2a', sword: true },
+  cai:  { name: 'Caithness', skin: '#e2bf9a', hair: '#5a3a22', style: 'short', beard: '#5a3a22', goatee: true, top: '#5a4a8a', trim: '#d8c070', pants: '#2a2644', cloak: '#3a2f5a', sword: true },
+  men:  { name: 'Menteith', skin: '#d8b48c', hair: '#2a2018', style: 'short', top: '#2f7a7a', trim: '#d8c070', pants: '#1f3a3a', cloak: '#1f5a5a', sword: true },
+  siw:  { name: 'Old Siward', short: 'Siward', skin: '#dcc09c', hair: '#e8e8ee', style: 'bald', beard: '#e8e8ee', top: '#8f98a8', trim: '#c8c8d8', belt: '#5a4a3a', pants: '#3a3f52', cloak: '#3a2a2a', hat: 'helm', sword: true },
+  ysi:  { name: 'Young Siward', skin: '#ecd0b0', hair: '#b8903a', style: 'short', top: '#8f98a8', trim: '#c8c8d8', belt: '#5a4a3a', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', sword: true },
+  // ---- the ladies
+  lm:   { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#f0d3b8', hair: '#2a1a14', style: 'long', robe: true, top: '#6a1f3a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#3a1a28' },
+  lmq:  { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#f0d3b8', hair: '#2a1a14', style: 'long', robe: true, top: '#2a1a4a', trim: '#e8c24a', belt: '#e8c24a', hat: 'coronet' },
+  lmn:  { name: 'Lady Macbeth', short: 'Lady Macbeth', skin: '#eadccf', hair: '#2a1a14', style: 'long', robe: true, top: '#ece8e0', trim: '#c8c4bc', belt: '#c8c4bc' },
+  lmd:  { name: 'Lady Macduff', short: 'Lady Macduff', skin: '#f0d3b8', hair: '#8a5a2a', style: 'long', robe: true, top: '#4a6a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  son:  { name: 'Macduff\u2019s Son', short: 'Son', skin: '#f0d3b8', hair: '#8a3a1a', style: 'short', top: '#4a6a9a', trim: '#e0c080', pants: '#3a2a20', hat: 'cap', hatc: '#3a4a6a' },
+  gw:   { name: 'Waiting-Gentlewoman', short: 'Gentlewoman', skin: '#ecd0b0', hair: '#4a2a1a', style: 'long', robe: true, top: '#6a7a8a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  // ---- the rest
+  capt: { name: 'Bleeding Captain', short: 'Captain', skin: '#d8b48c', hair: '#4a3020', style: 'short', beard: '#4a3020', top: '#7a5a4a', trim: '#a82a2a', belt: '#a82a2a', pants: '#3a2a20', hat: 'helm', sword: true },
+  sey:  { name: 'Seyton', skin: '#d0aa84', hair: '#1a1410', style: 'short', top: '#3a3a44', trim: '#8a8a9a', pants: '#22222c', cloak: '#2a2a34', sword: true },
+  doc:  { name: 'Doctor', skin: '#e0c4a4', hair: '#c8c8d0', style: 'bald', beard: '#c8c8d0', robe: true, top: '#2a2a32', trim: '#8a8a9a', belt: '#6a6a74', hat: 'cap', hatc: '#1c1c24' },
+  por:  { name: 'Porter', skin: '#d8a888', hair: '#8a4a2a', style: 'short', beard: '#8a4a2a', top: '#8a6a4a', trim: '#6a4a2a', belt: '#5a3a1c', pants: '#4a3a2a', hat: 'cap', hatc: '#6a4a2a' },
+  old:  { name: 'Old Man', skin: '#dcc09c', hair: '#e8e8e8', style: 'bald', beard: '#e8e8e8', robe: true, top: '#6a5a4a', trim: '#9a8a6a', belt: '#7a6a4a', hat: 'hood', hatc: '#4a3a2a' },
+  msg:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'cap', hatc: '#6a4a2a' },
+  mur1: { name: 'First Murderer', short: 'Murderer', skin: '#cda57a', hair: '#1a1410', style: 'short', beard: '#1a1410', top: '#3a2a24', trim: '#6a4a3a', pants: '#1f1a18', cloak: '#2a1c18', hat: 'hood', hatc: '#241a16', sword: true },
+  mur2: { name: 'Second Murderer', short: 'Murderer', skin: '#d0aa84', hair: '#3a2a1c', style: 'short', top: '#34383a', trim: '#5a6a6a', pants: '#1c2224', cloak: '#222a2c', hat: 'cap', hatc: '#1c2224', sword: true },
+  mur3: { name: 'Third Murderer', short: 'Murderer', skin: '#c8a07a', hair: '#2a2018', style: 'short', beard: '#2a2018', goatee: true, top: '#3a2a34', trim: '#6a4a5a', pants: '#221a20', cloak: '#2a1c26', sword: true },
+  app:  { name: 'Apparition', skin: '#aab0b8', hair: '#6a6a72', style: 'bald', top: '#8f98a8', trim: '#c8c8d8', pants: '#6a7080', hat: 'helm', ghost: true },
+  // ---- the apparitions and the kings (all see-through)
+  app1: { name: 'Armed Head', short: 'Apparition', skin: '#aab0b8', hair: '#6a6a72', style: 'bald', top: '#8f98a8', trim: '#c8c8d8', pants: '#6a7080', hat: 'helm', ghost: true },
+  app2: { name: 'Bloody Child', short: 'Apparition', skin: '#d8b8a8', hair: '#8a5a2a', style: 'short', top: '#a82a2a', trim: '#7a1a1a', pants: '#8a2a2a', ghost: true },
+  app3: { name: 'Crowned Child', short: 'Apparition', skin: '#e8d8c8', hair: '#c8a85a', style: 'short', top: '#e8e2d0', trim: '#e8c24a', pants: '#cfc8b8', hat: 'crown', prop: 'tree', ghost: true },
+  kg1:  { name: 'A King', skin: '#c8ccd0', hair: '#5a5a62', style: 'short', beard: '#5a5a62', robe: true, top: '#6a5a8a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  kg2:  { name: 'A King', skin: '#c8ccd0', hair: '#8a8a92', style: 'bald', beard: '#8a8a92', robe: true, top: '#8a4a4a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  kg3:  { name: 'A King', skin: '#c8ccd0', hair: '#3a3a42', style: 'short', robe: true, top: '#4a7a6a', trim: '#e8c24a', hat: 'crown', ghost: true },
+  // ---- crowd
+  lrd1: { name: 'Lord', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#5a4a7a', trim: '#d8c070', pants: '#2f2a44', cloak: '#3a2f5a', sword: true },
+  lrd2: { name: 'Lord', skin: '#d6b08a', hair: '#1f1812', style: 'short', beard: '#1f1812', top: '#4a6a5a', trim: '#d8c070', pants: '#243a30', cloak: '#2a4a3a', sword: true },
+  lrd3: { name: 'Lord', skin: '#e6c7a2', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a5a3a', trim: '#d8c070', pants: '#3a2a1c', cloak: '#4a3a24', sword: true },
+  sol1: { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', sword: true },
+  sol2: { name: 'Soldier', skin: '#d6b08a', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a4a6a', hat: 'helm', sword: true },
+  sol3: { name: 'Soldier', skin: '#dcb68c', hair: '#6a4a2a', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#3a5a3a', hat: 'helm', sword: true },
+  sol1b: { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#6a2a2a', hat: 'helm', prop: 'bough' },
+  sol2b: { name: 'Soldier', skin: '#d6b08a', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a4a6a', hat: 'helm', prop: 'bough' },
+  sol3b: { name: 'Soldier', skin: '#dcb68c', hair: '#6a4a2a', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#3a5a3a', hat: 'helm', prop: 'bough' },
+});
+
+const ids = ['mac', 'lm', 'ban', 'mcd', 'dun', 'mal', 'w1', 'hec', 'fle', 'lmd', 'por', 'doc'];
+const blurb = {
+  mac:  ['Thane of Glamis, then of Cawdor', 'A great soldier with a great imagination. He sees what could happen long before he decides whether to let it.'],
+  lm:   ['Macbeth\u2019s wife', 'Quicker than her husband to see what he wants, and harder on herself than she lets on.'],
+  ban:  ['a general, Macbeth\u2019s friend', 'Honest, and not at all sure he likes what he has just been told.'],
+  mcd:  ['Thane of Fife', 'Blunt, loyal, and the first to notice that something is wrong.'],
+  dun:  ['King of Scotland', 'Gracious and trusting, perhaps too trusting. He tells his hosts what he thinks of them, and means it.'],
+  mal:  ['Duncan\u2019s elder son', 'Young, shrewd, and slower to trust than his father.'],
+  w1:   ['one of the Weird Sisters', 'Three of them, who talk in chants and speak of the future as if it were a matter of record.'],
+  hec:  ['queen of the witches', 'Goddess of witchcraft. She has opinions about how the Sisters have handled things.'],
+  fle:  ['Banquo\u2019s son', 'A boy who carries his father\u2019s torch.'],
+  lmd:  ['wife of Macduff', 'Sharp-tongued, and capable of telling her husband exactly what she thinks of him.'],
+  por:  ['porter of the castle', 'A comedian with a bad hangover, who has the best joke in the play.'],
+  doc:  ['a doctor of physic', 'A cautious man, who knows the limits of what he can treat.'],
+};
+const box = document.getElementById('cast');
+for (const id of ids) {
+  const c = document.createElement('canvas'); c.width = 60; c.height = 72;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  drawActor(x, { spec: CHARS[id], x: 30, y: 99, face: 1, alpha: 1, phase: 0, walking: false, speaking: false, drawn: false, torch: false, lying: false, mode: 'stand' }, 0, []);
+  const d = document.createElement('div'); d.className = 'who';
+  d.innerHTML = `<img alt="" src="${c.toDataURL()}"><div><b>${CHARS[id].name}</b><i>${blurb[id][0]}</i>${blurb[id][1]}</div>`;
+  box.appendChild(d);
+}
+// resume + finished-act markers (the player stores these in localStorage)
+try {
+  const pos = JSON.parse(localStorage.getItem('macbeth.pos') || 'null'), done = JSON.parse(localStorage.getItem('macbeth.done') || '[]');
+  if (pos && pos.act && pos.step > 0) {
+    const b = document.getElementById('resume'); b.style.display = 'inline-block';
+    b.textContent = 'Continue: Act ' + ['', 'I', 'II', 'III', 'IV', 'V'][pos.act] + (pos.scene >= 0 ? ', scene ' + (pos.scene + 1) : '');
+    b.href = 'macbeth-act' + pos.act + '.html#' + pos.step;
+  }
+  for (const n of done) { const h = document.querySelector('[data-act="' + n + '"] h3'); if (h) h.insertAdjacentHTML('beforeend', '<span class="done">\u2713 READ</span>'); }
+} catch (e) { /* no storage: fine */ }
+
+// Game controller: D-pad / left stick moves between links, A opens, B scrolls to the top.
+const focusables = () => [...document.querySelectorAll('a[href], summary')].filter(e => e.offsetParent !== null);
+let focusIdx = -1, prevBtn = [], repeatAt = 0, heldDir = 0;
+function moveFocus(d) {
+  const f = focusables(); if (!f.length) return;
+  focusIdx = Math.max(0, Math.min(f.length - 1, (focusIdx < 0 ? (d > 0 ? -1 : f.length) : focusIdx) + d));
+  f[focusIdx].focus({ preventScroll: true }); f[focusIdx].scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function pollPad(now) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp || !gp.connected) continue;
+    const b = gp.buttons.map(x => !!(x && x.pressed)), edge = i => b[i] && !prevBtn[i], first = prevBtn.length === 0;
+    const ay = gp.axes[1] || 0, dir = (b[13] || b[15] || ay > .6) ? 1 : (b[12] || b[14] || ay < -.6) ? -1 : 0;
+    if (!first) {
+      if (dir && (dir !== heldDir || now > repeatAt)) { moveFocus(dir); repeatAt = now + (dir !== heldDir ? 420 : 160); }
+      if (edge(0)) { const el = document.activeElement; if (el && el !== document.body) el.click(); else moveFocus(1); }
+      if (edge(1)) window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (edge(9)) { const go = document.querySelector('.cta .btn:not([style*="none"])'); if (go) go.click(); }
+    } else { document.querySelector('.cta .btn:not([style*="none"])').focus({ preventScroll: true }); focusIdx = focusables().indexOf(document.activeElement); }
+    heldDir = dir; prevBtn = b;
+  }
+  requestAnimationFrame(pollPad);
+}
+requestAnimationFrame(pollPad);
+})();
+</script>
+</body>
+</html>
